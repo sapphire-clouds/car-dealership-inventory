@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -37,3 +37,9 @@ def list_vehicles(
 @router.patch("/{vehicle_id}", response_model=VehicleOut)
 def update_vehicle(vehicle_id: int, data: VehicleUpdate, db: Session = Depends(get_db)) -> Vehicle:
     return service.update_vehicle(db, vehicle_id, data)
+
+
+@router.delete("/{vehicle_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_vehicle(vehicle_id: int, db: Session = Depends(get_db)) -> Response:
+    service.discontinue_vehicle(db, vehicle_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

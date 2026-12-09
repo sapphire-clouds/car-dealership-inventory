@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.dependencies import Pagination
 from app.errors import AppError, not_found
-from app.models import Vehicle
+from app.models import Vehicle, VehicleStatus
 from app.schemas import VehicleCreate, VehicleFilters, VehicleUpdate
 
 SORT_COLUMNS = {
@@ -108,3 +108,10 @@ def update_vehicle(db: Session, vehicle_id: int, data: VehicleUpdate) -> Vehicle
         setattr(vehicle, field, value)
     _commit_or_duplicate(db, vehicle)
     return vehicle
+
+
+def discontinue_vehicle(db: Session, vehicle_id: int) -> None:
+    """Soft delete (FR-9): the row is kept so purchase history stays intact."""
+    vehicle = get_vehicle(db, vehicle_id)
+    vehicle.status = VehicleStatus.DISCONTINUED.value
+    db.commit()
