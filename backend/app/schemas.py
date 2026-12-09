@@ -168,6 +168,16 @@ class LowStockReport(BaseModel):
     items: list[VehicleOut]
 
 
+class SummaryReport(BaseModel):
+    total_vehicles: int
+    active_vehicles: int
+    total_units: int
+    inventory_value_cents: int
+    revenue_cents: int
+    units_sold: int
+    low_stock_count: int
+
+
 class StockAdjustment(BaseModel):
     """Manual stock correction (FR-27). ``reason`` is mandatory and kept in the ledger."""
 
