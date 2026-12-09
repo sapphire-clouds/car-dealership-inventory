@@ -56,3 +56,11 @@ class Page[T](BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class VehicleFilters(BaseModel):
+    """Query parameters for GET /api/vehicles (FR-5, FR-6)."""
+
+    make: str | None = Field(default=None, max_length=50)
+    model: str | None = Field(default=None, max_length=50)
+    year: int | None = None
