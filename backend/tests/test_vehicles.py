@@ -155,3 +155,50 @@ def test_list_vehicles_rejects_bad_pagination(client: TestClient, params: dict[s
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+INVENTORY = [
+    {"make": "Toyota", "model": "Camry", "year": 2024, "trim": "XLE", "color": "Silver",
+     "price_cents": 2_899_900, "quantity": 3},
+    {"make": "Toyota", "model": "Corolla", "year": 2023, "trim": "LE", "color": "White",
+     "price_cents": 2_199_900, "quantity": 0},
+    {"make": "Honda", "model": "Civic", "year": 2024, "trim": "Sport", "color": "Blue",
+     "price_cents": 2_499_900, "quantity": 5},
+    {"make": "Honda", "model": "Accord", "year": 2022, "trim": "EX", "color": "Black",
+     "price_cents": 2_699_900, "quantity": 1},
+    {"make": "Ford", "model": "Mustang", "year": 2024, "trim": "GT", "color": "Race Red",
+     "price_cents": 4_299_900, "quantity": 2},
+]  # fmt: skip
+
+
+@pytest.fixture
+def inventory(client: TestClient) -> dict[str, int]:
+    ids = {}
+    for vehicle in INVENTORY:
+        response = client.post("/api/vehicles", json=vehicle)
+        assert response.status_code == 201
+        ids[vehicle["model"]] = response.json()["id"]
+    return ids
+
+
+def list_models(client: TestClient, **params: Any) -> list[str]:
+    response = client.get("/api/vehicles", params=params)
+    assert response.status_code == 200, response.text
+    return [item["model"] for item in response.json()["items"]]
+
+
+@pytest.mark.usefixtures("inventory")
+@pytest.mark.parametrize(
+    ("params", "expected"),
+    [
+        ({"make": "Toyota"}, {"Camry", "Corolla"}),
+        ({"make": "honda"}, {"Civic", "Accord"}),
+        ({"model": "civic"}, {"Civic"}),
+        ({"year": 2024}, {"Camry", "Civic", "Mustang"}),
+        ({"make": "Toyota", "year": 2024}, {"Camry"}),
+    ],
+)
+def test_list_vehicles_filters_by_make_model_year(
+    client: TestClient, params: dict[str, Any], expected: set[str]
+) -> None:
+    assert set(list_models(client, **params)) == expected
