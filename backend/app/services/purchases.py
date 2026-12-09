@@ -64,3 +64,10 @@ def create_purchase(db: Session, data: PurchaseCreate) -> Purchase:
     db.commit()
     db.refresh(purchase)
     return purchase
+
+
+def get_purchase(db: Session, purchase_id: int) -> Purchase:
+    purchase = db.get(Purchase, purchase_id)
+    if purchase is None:
+        raise not_found("purchase", purchase_id)
+    return purchase
