@@ -49,6 +49,17 @@ jobs:
       - name: Pytest with coverage
         run: pytest --cov --cov-report=term --cov-report=xml --cov-fail-under=90
 
+      - name: Export OpenAPI schema and check it is committed
+        run: |
+          python -m scripts.export_openapi ../docs/openapi.json
+          git diff --exit-code ../docs/openapi.json
+
+      - name: Upload OpenAPI schema
+        uses: actions/upload-artifact@v5
+        with:
+          name: openapi
+          path: docs/openapi.json
+
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v5
