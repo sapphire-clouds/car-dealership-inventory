@@ -235,3 +235,29 @@ def test_list_vehicles_filters_by_price_and_stock(
 )
 def test_list_vehicles_free_text_search(client: TestClient, q: str, expected: set[str]) -> None:
     assert set(list_models(client, q=q)) == expected
+
+
+@pytest.mark.usefixtures("inventory")
+@pytest.mark.parametrize(
+    ("params", "expected"),
+    [
+        ({"sort_by": "price", "order": "asc"}, ["Corolla", "Civic", "Accord", "Camry", "Mustang"]),
+        ({"sort_by": "price", "order": "desc"}, ["Mustang", "Camry", "Accord", "Civic", "Corolla"]),
+        ({"sort_by": "year", "order": "asc"}, ["Accord", "Corolla", "Camry", "Civic", "Mustang"]),
+        ({"sort_by": "year", "order": "desc"}, ["Mustang", "Civic", "Camry", "Corolla", "Accord"]),
+        ({"sort_by": "created_at", "order": "asc"}, [v["model"] for v in INVENTORY]),
+        ({"sort_by": "created_at", "order": "desc"}, [v["model"] for v in reversed(INVENTORY)]),
+    ],
+)
+def test_list_vehicles_sorting(
+    client: TestClient, params: dict[str, str], expected: list[str]
+) -> None:
+    assert list_models(client, **params) == expected
+
+
+@pytest.mark.parametrize("params", [{"sort_by": "color"}, {"order": "sideways"}])
+def test_list_vehicles_rejects_unknown_sort(client: TestClient, params: dict[str, str]) -> None:
+    response = client.get("/api/vehicles", params=params)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
