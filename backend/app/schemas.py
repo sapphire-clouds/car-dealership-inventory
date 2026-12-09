@@ -102,3 +102,21 @@ class VehicleFilters(BaseModel):
     q: str | None = Field(default=None, max_length=100, description="Free-text search")
     sort_by: Literal["price", "year", "created_at"] = "created_at"
     order: Literal["asc", "desc"] = "desc"
+
+
+class PurchaseCreate(BaseModel):
+    vehicle_id: int
+    customer_name: str
+    customer_email: str
+    quantity: int
+
+
+class PurchaseOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    vehicle_id: int
+    customer_name: str
+    customer_email: str
+    quantity: int
+    created_at: datetime
