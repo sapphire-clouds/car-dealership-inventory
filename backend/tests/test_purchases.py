@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
@@ -101,3 +102,27 @@ def test_purchase_of_missing_vehicle_returns_404(client: TestClient) -> None:
     error = response.json()["error"]
     assert error["code"] == "NOT_FOUND"
     assert error["details"] == {"resource": "vehicle", "id": 9999}
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("quantity", 0),
+        ("quantity", -1),
+        ("customer_email", "not-an-email"),
+        ("customer_email", ""),
+        ("customer_name", ""),
+        ("customer_name", "   "),
+        ("customer_name", "x" * 101),
+    ],
+)
+def test_purchase_rejects_invalid_input(
+    client: TestClient, make_vehicle: MakeVehicle, field: str, value: Any
+) -> None:
+    vehicle = make_vehicle(quantity=5)
+
+    response = client.post("/api/purchases", json=purchase_payload(vehicle["id"], **{field: value}))
+
+    assert response.status_code == 422
+    assert field in response.json()["error"]["details"]["fields"]
+    assert client.get(f"/api/vehicles/{vehicle['id']}").json()["quantity"] == 5
