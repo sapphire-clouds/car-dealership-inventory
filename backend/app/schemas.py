@@ -36,7 +36,13 @@ class VehicleCreate(BaseModel):
 
 
 class VehicleUpdate(BaseModel):
-    """PATCH body: descriptive fields and price only (FR-8)."""
+    """PATCH body: descriptive fields and price only (FR-8).
+
+    Unknown fields (including ``quantity`` and ``status``) are rejected: stock only
+    changes through purchases, restocks and adjustments.
+    """
+
+    model_config = ConfigDict(extra="forbid")
 
     make: RequiredText | None = None
     model: RequiredText | None = None
@@ -44,6 +50,20 @@ class VehicleUpdate(BaseModel):
     trim: OptionalText | None = None
     color: OptionalText | None = None
     price_cents: PriceCents | None = None
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def reject_explicit_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("may not be null")
+        return value
+
+    @field_validator("year")
+    @classmethod
+    def year_not_beyond_next_model_year(cls, value: int | None) -> int | None:
+        if value is not None and value > max_model_year():
+            raise ValueError(f"year must be between {MIN_YEAR} and {max_model_year()}")
+        return value
 
 
 class VehicleOut(BaseModel):
