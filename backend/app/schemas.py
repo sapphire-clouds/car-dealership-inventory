@@ -49,3 +49,10 @@ class VehicleOut(BaseModel):
     status: str
     created_at: datetime
     updated_at: datetime
+
+
+class Page[T](BaseModel):
+    items: list[T]
+    total: int
+    page: int
+    page_size: int

@@ -1,8 +1,10 @@
 """Vehicle business rules (FR-1 to FR-9)."""
 
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.dependencies import Pagination
 from app.errors import AppError, not_found
 from app.models import Vehicle
 from app.schemas import VehicleCreate
@@ -40,3 +42,12 @@ def get_vehicle(db: Session, vehicle_id: int) -> Vehicle:
     if vehicle is None:
         raise not_found("vehicle", vehicle_id)
     return vehicle
+
+
+def list_vehicles(db: Session, paging: Pagination) -> tuple[list[Vehicle], int]:
+    query = select(Vehicle)
+    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    items = db.scalars(
+        query.order_by(Vehicle.id).offset(paging.offset).limit(paging.page_size)
+    ).all()
+    return list(items), total
