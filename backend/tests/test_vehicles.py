@@ -282,3 +282,27 @@ def test_patch_vehicle_updates_descriptive_fields_and_price(client: TestClient) 
     assert body["quantity"] == created["quantity"]
     assert body["updated_at"] > created["updated_at"]
     assert client.get(f"/api/vehicles/{created['id']}").json() == body
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"quantity": 10},
+        {"status": "discontinued"},
+        {"price_cents": 0},
+        {"year": NEXT_YEAR + 1},
+        {"make": ""},
+        {"make": None},
+        {"price_cents": None},
+    ],
+)
+def test_patch_vehicle_rejects_stock_status_and_invalid_values(
+    client: TestClient, body: dict[str, Any]
+) -> None:
+    created = client.post("/api/vehicles", json=vehicle_payload()).json()
+
+    response = client.patch(f"/api/vehicles/{created['id']}", json=body)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert client.get(f"/api/vehicles/{created['id']}").json() == created
