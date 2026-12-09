@@ -1,6 +1,7 @@
 """SQLAlchemy ORM models."""
 
 from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import DateTime, Integer, String, TypeDecorator, UniqueConstraint
@@ -36,6 +37,11 @@ class Base(DeclarativeBase):
     pass
 
 
+class VehicleStatus(StrEnum):
+    ACTIVE = "active"
+    DISCONTINUED = "discontinued"
+
+
 class Vehicle(Base):
     __tablename__ = "vehicles"
     __table_args__ = (
@@ -50,6 +56,8 @@ class Vehicle(Base):
     color: Mapped[str] = mapped_column(String(50), default="", server_default="")
     price_cents: Mapped[int] = mapped_column(Integer)
     quantity: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    status: Mapped[str] = mapped_column(String(20), default="active", server_default="active")
+    status: Mapped[str] = mapped_column(
+        String(20), default=VehicleStatus.ACTIVE.value, server_default="active"
+    )
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, onupdate=utcnow)
