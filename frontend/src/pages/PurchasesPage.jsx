@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import AsyncState from '../components/AsyncState.jsx';
 import PageHeader from '../components/PageHeader.jsx';
@@ -11,6 +10,7 @@ import {
   thClass,
   theadClass,
 } from '../components/table.js';
+import { usePageParam } from '../hooks/usePageParam.js';
 import { usePurchases } from '../hooks/usePurchases.js';
 import { formatDateTime } from '../utils/dates.js';
 import { formatCents } from '../utils/money.js';
@@ -18,7 +18,7 @@ import { formatCents } from '../utils/money.js';
 const COLUMNS = ['Date', 'Vehicle', 'Customer', 'Qty', 'Unit price', 'Total'];
 
 export default function PurchasesPage() {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = usePageParam();
   const { data, loading, error, refetch } = usePurchases({ page, page_size: 20 });
   return (
     <>
