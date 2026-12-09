@@ -6,14 +6,19 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import Pagination, pagination
 from app.models import Restock
-from app.schemas import Page, RestockCreate, RestockOut
+from app.schemas import Page, RestockCreate, RestockOut, error_responses
 from app.services import idempotency
 from app.services import restocks as service
 
 router = APIRouter(prefix="/restocks", tags=["restocks"])
 
 
-@router.post("", response_model=RestockOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=RestockOut,
+    status_code=status.HTTP_201_CREATED,
+    responses=error_responses(404, 409, 422),
+)
 def create_restock(
     data: RestockCreate,
     idempotency_key: str | None = Header(
@@ -25,7 +30,7 @@ def create_restock(
     return service.create_restock(db, data, idem)
 
 
-@router.get("", response_model=Page[RestockOut])
+@router.get("", response_model=Page[RestockOut], responses=error_responses(422))
 def list_restocks(
     vehicle_id: int | None = Query(None, description="Only restocks of this vehicle"),
     paging: Pagination = Depends(pagination),
