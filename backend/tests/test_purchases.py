@@ -126,3 +126,24 @@ def test_purchase_rejects_invalid_input(
     assert response.status_code == 422
     assert field in response.json()["error"]["details"]["fields"]
     assert client.get(f"/api/vehicles/{vehicle['id']}").json()["quantity"] == 5
+
+
+def test_get_purchase_by_id_keeps_price_snapshot(
+    client: TestClient, make_vehicle: MakeVehicle
+) -> None:
+    vehicle = make_vehicle(price_cents=1_000_000)
+    created = client.post("/api/purchases", json=purchase_payload(vehicle["id"])).json()
+    client.patch(f"/api/vehicles/{vehicle['id']}", json={"price_cents": 2_000_000})
+
+    response = client.get(f"/api/purchases/{created['id']}")
+
+    assert response.status_code == 200
+    assert response.json() == created
+    assert response.json()["unit_price_cents"] == 1_000_000
+
+
+def test_get_missing_purchase_returns_404(client: TestClient) -> None:
+    response = client.get("/api/purchases/9999")
+
+    assert response.status_code == 404
+    assert response.json()["error"]["details"] == {"resource": "purchase", "id": 9999}
