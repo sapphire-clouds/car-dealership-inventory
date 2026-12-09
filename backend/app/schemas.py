@@ -119,4 +119,6 @@ class PurchaseOut(BaseModel):
     customer_name: str
     customer_email: str
     quantity: int
+    unit_price_cents: int
+    total_cents: int
     created_at: datetime
