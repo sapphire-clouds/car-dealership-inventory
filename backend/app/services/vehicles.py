@@ -3,7 +3,7 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.errors import AppError
+from app.errors import AppError, not_found
 from app.models import Vehicle
 from app.schemas import VehicleCreate
 
@@ -32,4 +32,11 @@ def create_vehicle(db: Session, data: VehicleCreate) -> Vehicle:
         db.rollback()
         raise _duplicate_error(vehicle) from exc
     db.refresh(vehicle)
+    return vehicle
+
+
+def get_vehicle(db: Session, vehicle_id: int) -> Vehicle:
+    vehicle = db.get(Vehicle, vehicle_id)
+    if vehicle is None:
+        raise not_found("vehicle", vehicle_id)
     return vehicle

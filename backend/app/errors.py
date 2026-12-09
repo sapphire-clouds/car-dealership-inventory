@@ -82,3 +82,12 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(StarletteHTTPException, _http_error_handler)
     app.add_exception_handler(RequestValidationError, _validation_error_handler)
     app.add_exception_handler(Exception, _unhandled_error_handler)
+
+
+def not_found(resource: str, resource_id: int) -> AppError:
+    return AppError(
+        404,
+        "NOT_FOUND",
+        f"{resource.capitalize()} {resource_id} not found",
+        {"resource": resource, "id": resource_id},
+    )
