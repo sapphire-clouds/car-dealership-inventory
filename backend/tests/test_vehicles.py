@@ -103,3 +103,21 @@ def test_create_duplicate_vehicle_returns_409(
     assert first.status_code == 201
     assert second.status_code == 409
     assert second.json()["error"]["code"] == "DUPLICATE_VEHICLE"
+
+
+def test_get_vehicle_by_id(client: TestClient) -> None:
+    created = client.post("/api/vehicles", json=vehicle_payload()).json()
+
+    response = client.get(f"/api/vehicles/{created['id']}")
+
+    assert response.status_code == 200
+    assert response.json() == created
+
+
+def test_get_missing_vehicle_returns_404(client: TestClient) -> None:
+    response = client.get("/api/vehicles/9999")
+
+    assert response.status_code == 404
+    error = response.json()["error"]
+    assert error["code"] == "NOT_FOUND"
+    assert error["details"] == {"resource": "vehicle", "id": 9999}
