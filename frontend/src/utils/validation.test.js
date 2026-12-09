@@ -1,4 +1,9 @@
-import { validatePurchase, validateRestock, validateVehicle } from './validation.js';
+import {
+  validateAdjustment,
+  validatePurchase,
+  validateRestock,
+  validateVehicle,
+} from './validation.js';
 
 const NEXT_YEAR = new Date().getFullYear() + 1;
 const validVehicle = {
@@ -108,5 +113,25 @@ describe('validateRestock', () => {
     ['supplier', { supplier: '  ' }, 'Supplier is required'],
   ])('rejects bad %s: %o', (field, override, message) => {
     expect(validateRestock({ ...valid, ...override }).errors[field]).toBe(message);
+  });
+});
+
+describe('validateAdjustment', () => {
+  it('accepts a signed change with a reason', () => {
+    expect(validateAdjustment({ delta: ' -3 ', reason: ' Hail ' })).toEqual({
+      errors: {},
+      value: { delta: -3, reason: 'Hail' },
+    });
+  });
+
+  it.each([
+    ['delta', { delta: '0' }, 'Enter a non-zero whole number, e.g. -1 or 5'],
+    ['delta', { delta: '1.5' }, 'Enter a non-zero whole number, e.g. -1 or 5'],
+    ['delta', { delta: '100001' }, 'Change must be between -100000 and 100000'],
+    ['reason', { reason: ' ' }, 'Reason is required'],
+    ['reason', { reason: 'x'.repeat(201) }, 'Reason must be at most 200 characters'],
+  ])('rejects bad %s: %o', (field, override, message) => {
+    const form = { delta: '-1', reason: 'Damage', ...override };
+    expect(validateAdjustment(form).errors[field]).toBe(message);
   });
 });

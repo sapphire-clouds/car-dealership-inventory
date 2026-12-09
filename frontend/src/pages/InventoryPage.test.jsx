@@ -138,3 +138,12 @@ test('discontinues a vehicle after confirmation', async () => {
   expect(await screen.findByText(/discontinued 2024 toyota camry/i)).toBeInTheDocument();
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(true);
 });
+
+test('vehicle names link to their detail page', async () => {
+  setup([VEHICLE]);
+
+  expect(await screen.findByRole('link', { name: '2024 Toyota Camry XLE' })).toHaveAttribute(
+    'href',
+    '/vehicles/3',
+  );
+});
