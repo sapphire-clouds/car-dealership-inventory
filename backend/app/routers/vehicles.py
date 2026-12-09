@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import Pagination, pagination
 from app.models import Vehicle
-from app.schemas import Page, VehicleCreate, VehicleFilters, VehicleOut
+from app.schemas import Page, VehicleCreate, VehicleFilters, VehicleOut, VehicleUpdate
 from app.services import vehicles as service
 
 router = APIRouter(prefix="/vehicles", tags=["vehicles"])
@@ -32,3 +32,8 @@ def list_vehicles(
 ) -> dict[str, object]:
     items, total = service.list_vehicles(db, filters, paging)
     return {"items": items, "total": total, "page": paging.page, "page_size": paging.page_size}
+
+
+@router.patch("/{vehicle_id}", response_model=VehicleOut)
+def update_vehicle(vehicle_id: int, data: VehicleUpdate, db: Session = Depends(get_db)) -> Vehicle:
+    return service.update_vehicle(db, vehicle_id, data)

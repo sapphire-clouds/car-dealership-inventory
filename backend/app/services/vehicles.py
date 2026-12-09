@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.dependencies import Pagination
 from app.errors import AppError, not_found
 from app.models import Vehicle
-from app.schemas import VehicleCreate, VehicleFilters
+from app.schemas import VehicleCreate, VehicleFilters, VehicleUpdate
 
 SORT_COLUMNS = {
     "price": Vehicle.price_cents,
@@ -94,3 +94,12 @@ def list_vehicles(
         query.order_by(*ordering).offset(paging.offset).limit(paging.page_size)
     ).all()
     return list(items), total
+
+
+def update_vehicle(db: Session, vehicle_id: int, data: VehicleUpdate) -> Vehicle:
+    vehicle = get_vehicle(db, vehicle_id)
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(vehicle, field, value)
+    db.commit()
+    db.refresh(vehicle)
+    return vehicle
