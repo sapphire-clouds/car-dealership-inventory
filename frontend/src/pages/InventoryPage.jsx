@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import AsyncState from '../components/AsyncState.jsx';
 import { Button } from '../components/Button.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
@@ -137,7 +138,9 @@ function VehicleTable({ vehicles, onAction }) {
           return (
             <tr key={v.id} className={rowClass}>
               <td data-label="Vehicle" className={`${cellClass} font-medium`}>
-                {label}
+                <Link to={`/vehicles/${v.id}`} className="text-indigo-700 hover:underline">
+                  {label}
+                </Link>
               </td>
               <td data-label="Color" className={cellClass}>
                 {v.color || '—'}

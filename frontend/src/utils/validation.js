@@ -84,3 +84,17 @@ export function validateRestock(form) {
   }
   return { errors, value };
 }
+
+export function validateAdjustment(form) {
+  const errors = {};
+  const value = {
+    delta: wholeNumber(form.delta),
+    reason: text(errors, 'reason', form.reason, 'Reason', { required: true, max: 200 }),
+  };
+  if (!Number.isInteger(value.delta) || value.delta === 0) {
+    errors.delta = 'Enter a non-zero whole number, e.g. -1 or 5';
+  } else if (Math.abs(value.delta) > MAX_QUANTITY) {
+    errors.delta = `Change must be between -${MAX_QUANTITY} and ${MAX_QUANTITY}`;
+  }
+  return { errors, value };
+}

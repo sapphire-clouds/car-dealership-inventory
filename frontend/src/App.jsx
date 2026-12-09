@@ -5,6 +5,7 @@ import InventoryPage from './pages/InventoryPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import PurchasesPage from './pages/PurchasesPage.jsx';
 import RestocksPage from './pages/RestocksPage.jsx';
+import VehicleDetailPage from './pages/VehicleDetailPage.jsx';
 
 const LINKS = [
   ['/', 'Dashboard'],
@@ -48,6 +49,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/vehicles" element={<InventoryPage />} />
+          <Route path="/vehicles/:id" element={<VehicleDetailPage />} />
           <Route path="/purchases" element={<PurchasesPage />} />
           <Route path="/restocks" element={<RestocksPage />} />
           <Route path="*" element={<NotFoundPage />} />

@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { Link } from 'react-router-dom';
 import AsyncState from '../components/AsyncState.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import StockBadge from '../components/StockBadge.jsx';
@@ -54,7 +55,12 @@ function LowStock() {
           <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
             {data.items.map((v) => (
               <li key={v.id} className="flex items-center justify-between gap-3 p-3">
-                <span className="font-medium">{vehicleLabel(v)}</span>
+                <Link
+                  to={`/vehicles/${v.id}`}
+                  className="font-medium text-indigo-700 hover:underline"
+                >
+                  {vehicleLabel(v)}
+                </Link>
                 <StockBadge quantity={v.quantity} status={v.status} lowThreshold={data.threshold} />
               </li>
             ))}

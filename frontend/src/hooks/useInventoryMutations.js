@@ -34,3 +34,9 @@ export function useCreateRestock() {
     invalidates: [...STOCK_VIEWS, TAGS.restocks],
   });
 }
+
+export function useAdjustStock() {
+  return useMutation(({ id, data }) => api.vehicles.adjust(id, data), {
+    invalidates: STOCK_VIEWS,
+  });
+}
