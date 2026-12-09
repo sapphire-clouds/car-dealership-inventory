@@ -1376,6 +1376,37 @@
           }
         }
       }
+    },
+    "/api/reports/inventory-by-make": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Inventory By Make",
+        "operationId": "inventory_by_make_api_reports_inventory_by_make_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryByMakeReport"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1448,6 +1479,38 @@
           }
         ]
       },
+      "InventoryByMakeReport": {
+        "properties": {
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/MakeInventory"
+            },
+            "type": "array",
+            "title": "Buckets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "buckets"
+        ],
+        "title": "InventoryByMakeReport",
+        "examples": [
+          {
+            "buckets": [
+              {
+                "make": "Toyota",
+                "units": 12,
+                "value_cents": 34798800
+              },
+              {
+                "make": "Honda",
+                "units": 9,
+                "value_cents": 22491000
+              }
+            ]
+          }
+        ]
+      },
       "LowStockReport": {
         "properties": {
           "threshold": {
@@ -1489,6 +1552,29 @@
             "threshold": 2
           }
         ]
+      },
+      "MakeInventory": {
+        "properties": {
+          "make": {
+            "type": "string",
+            "title": "Make"
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units"
+          },
+          "value_cents": {
+            "type": "integer",
+            "title": "Value Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "make",
+          "units",
+          "value_cents"
+        ],
+        "title": "MakeInventory"
       },
       "Page_PurchaseOut_": {
         "properties": {

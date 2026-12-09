@@ -82,3 +82,24 @@ def sales(
         {"key": str(row.key), "units": int(row.units), "revenue_cents": int(row.revenue_cents)}
         for row in db.execute(query)
     ]
+
+
+def inventory_by_make(db: Session) -> list[dict[str, object]]:
+    """Units and value on hand per make, largest value first (FE-11).
+
+    Like the summary, this counts all stock on hand, including discontinued vehicles.
+    """
+    value = func.sum(Vehicle.price_cents * Vehicle.quantity)
+    query = (
+        select(
+            Vehicle.make,
+            func.sum(Vehicle.quantity).label("units"),
+            value.label("value_cents"),
+        )
+        .group_by(Vehicle.make)
+        .order_by(value.desc(), Vehicle.make)
+    )
+    return [
+        {"make": row.make, "units": int(row.units), "value_cents": int(row.value_cents)}
+        for row in db.execute(query)
+    ]
