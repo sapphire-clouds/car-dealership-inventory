@@ -4,8 +4,21 @@ from collections.abc import Callable
 from typing import Any
 
 from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+from app.config import Settings
+from app.database import make_engine
 
 MakeVehicle = Callable[..., dict[str, Any]]
+
+
+def count_rows(settings: Settings, table: str) -> int:
+    engine = make_engine(settings.database_url)
+    try:
+        with engine.connect() as conn:
+            return int(conn.execute(text(f"SELECT COUNT(*) FROM {table}")).scalar_one())
+    finally:
+        engine.dispose()
 
 
 def purchase_payload(vehicle_id: int, **overrides: Any) -> dict[str, Any]:
@@ -51,3 +64,18 @@ def test_purchase_snapshots_price_and_ignores_client_totals(
     body = response.json()
     assert body["unit_price_cents"] == 2_899_900
     assert body["total_cents"] == 5_799_800
+
+
+def test_purchase_exceeding_stock_returns_409_and_leaves_stock(
+    client: TestClient, make_vehicle: MakeVehicle, settings: Settings
+) -> None:
+    vehicle = make_vehicle(quantity=2)
+
+    response = client.post("/api/purchases", json=purchase_payload(vehicle["id"], quantity=3))
+
+    assert response.status_code == 409
+    error = response.json()["error"]
+    assert error["code"] == "INSUFFICIENT_STOCK"
+    assert error["details"] == {"vehicle_id": vehicle["id"], "requested": 3, "available": 2}
+    assert client.get(f"/api/vehicles/{vehicle['id']}").json()["quantity"] == 2
+    assert count_rows(settings, "purchases") == 0
