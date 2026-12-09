@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { ToastProvider } from '../components/Toast.jsx';
 
 export function renderWithProviders(ui, { route = '/' } = {}) {
@@ -24,3 +24,9 @@ export const VEHICLE = {
   created_at: '2026-12-01T10:00:00Z',
   updated_at: '2026-12-01T10:00:00Z',
 };
+
+/** Renders the current URL search string so tests can assert URL-synced state. */
+export function LocationDisplay() {
+  const location = useLocation();
+  return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
+}
