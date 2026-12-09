@@ -57,6 +57,9 @@ class VehicleUpdate(BaseModel):
     trim: OptionalText | None = None
     color: OptionalText | None = None
     price_cents: PriceCents | None = None
+    version: int | None = Field(
+        default=None, ge=1, description="Current version; alternative to If-Match (FR-26)"
+    )
 
     @field_validator("*", mode="before")
     @classmethod
@@ -85,6 +88,7 @@ class VehicleOut(BaseModel):
     price_cents: int
     quantity: int
     status: str
+    version: int
     created_at: datetime
     updated_at: datetime
 

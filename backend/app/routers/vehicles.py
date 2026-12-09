@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Header, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -28,9 +28,23 @@ def create_vehicle(data: VehicleCreate, db: Session = Depends(get_db)) -> Vehicl
     return service.create_vehicle(db, data)
 
 
+def _etag(vehicle: Vehicle) -> str:
+    return f'"{vehicle.version}"'
+
+
+def _parse_if_match(value: str | None) -> int | None:
+    """Accept ``"3"``, ``W/"3"`` or ``3``. Anything unparsable can never match (0)."""
+    if value is None:
+        return None
+    cleaned = value.strip().removeprefix("W/").strip('"')
+    return int(cleaned) if cleaned.isdigit() else 0
+
+
 @router.get("/{vehicle_id}", response_model=VehicleOut)
-def get_vehicle(vehicle_id: int, db: Session = Depends(get_db)) -> Vehicle:
-    return service.get_vehicle(db, vehicle_id)
+def get_vehicle(vehicle_id: int, response: Response, db: Session = Depends(get_db)) -> Vehicle:
+    vehicle = service.get_vehicle(db, vehicle_id)
+    response.headers["ETag"] = _etag(vehicle)
+    return vehicle
 
 
 @router.get("", response_model=Page[VehicleOut])
@@ -44,8 +58,17 @@ def list_vehicles(
 
 
 @router.patch("/{vehicle_id}", response_model=VehicleOut)
-def update_vehicle(vehicle_id: int, data: VehicleUpdate, db: Session = Depends(get_db)) -> Vehicle:
-    return service.update_vehicle(db, vehicle_id, data)
+def update_vehicle(
+    vehicle_id: int,
+    data: VehicleUpdate,
+    response: Response,
+    if_match: str | None = Header(None, alias="If-Match", max_length=64),
+    db: Session = Depends(get_db),
+) -> Vehicle:
+    expected = data.version if data.version is not None else _parse_if_match(if_match)
+    vehicle = service.update_vehicle(db, vehicle_id, data, expected)
+    response.headers["ETag"] = _etag(vehicle)
+    return vehicle
 
 
 @router.delete("/{vehicle_id}", status_code=status.HTTP_204_NO_CONTENT)
