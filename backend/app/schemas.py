@@ -35,6 +35,17 @@ class VehicleCreate(BaseModel):
         return value
 
 
+class VehicleUpdate(BaseModel):
+    """PATCH body: descriptive fields and price only (FR-8)."""
+
+    make: RequiredText | None = None
+    model: RequiredText | None = None
+    year: int | None = Field(default=None, ge=MIN_YEAR)
+    trim: OptionalText | None = None
+    color: OptionalText | None = None
+    price_cents: PriceCents | None = None
+
+
 class VehicleOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
