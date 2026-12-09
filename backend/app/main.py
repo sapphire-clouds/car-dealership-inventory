@@ -12,7 +12,7 @@ from app.errors import register_error_handlers
 from app.logging_config import configure_logging
 from app.middleware import register_middleware
 from app.migrations import upgrade_database
-from app.routers import health, purchases, vehicles
+from app.routers import health, purchases, restocks, vehicles
 
 
 @asynccontextmanager
@@ -43,6 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router, prefix="/api")
     app.include_router(vehicles.router, prefix="/api")
     app.include_router(purchases.router, prefix="/api")
+    app.include_router(restocks.router, prefix="/api")
     return app
 
 
