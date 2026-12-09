@@ -1,7 +1,9 @@
 """FR-1 to FR-9: vehicle management."""
 
+from datetime import UTC, datetime
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 
@@ -46,3 +48,39 @@ def test_create_vehicle_with_missing_fields_returns_422_with_field_errors(
     error = response.json()["error"]
     assert error["code"] == "VALIDATION_ERROR"
     assert set(error["details"]["fields"]) >= {"model", "year", "price_cents"}
+
+
+NEXT_YEAR = datetime.now(UTC).year + 1
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("price_cents", 0),
+        ("price_cents", -100),
+        ("year", 1979),
+        ("year", NEXT_YEAR + 1),
+        ("quantity", -1),
+        ("make", ""),
+        ("make", "   "),
+        ("make", "x" * 51),
+        ("model", ""),
+        ("trim", "x" * 51),
+        ("color", "x" * 51),
+    ],
+)
+def test_create_vehicle_rejects_invalid_field(client: TestClient, field: str, value: Any) -> None:
+    response = client.post("/api/vehicles", json=vehicle_payload(**{field: value}))
+
+    assert response.status_code == 422
+    error = response.json()["error"]
+    assert error["code"] == "VALIDATION_ERROR"
+    assert field in error["details"]["fields"]
+
+
+def test_create_vehicle_accepts_boundary_years(client: TestClient) -> None:
+    oldest = client.post("/api/vehicles", json=vehicle_payload(year=1980))
+    newest = client.post("/api/vehicles", json=vehicle_payload(year=NEXT_YEAR))
+
+    assert oldest.status_code == 201
+    assert newest.status_code == 201
