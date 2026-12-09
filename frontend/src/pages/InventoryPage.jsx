@@ -1,0 +1,264 @@
+import { useState } from 'react';
+import AsyncState from '../components/AsyncState.jsx';
+import { Button } from '../components/Button.jsx';
+import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import PageHeader from '../components/PageHeader.jsx';
+import Pagination from '../components/Pagination.jsx';
+import PurchaseDialog from '../components/PurchaseDialog.jsx';
+import RestockDialog from '../components/RestockDialog.jsx';
+import StockBadge from '../components/StockBadge.jsx';
+import VehicleFormDialog from '../components/VehicleFormDialog.jsx';
+import { useToast } from '../components/Toast.jsx';
+import {
+  cellClass,
+  rowClass,
+  tableClass,
+  tbodyClass,
+  thClass,
+  theadClass,
+} from '../components/table.js';
+import { useDiscontinueVehicle } from '../hooks/useInventoryMutations.js';
+import { useVehicles } from '../hooks/useVehicles.js';
+import { formatCents } from '../utils/money.js';
+import { vehicleLabel } from '../utils/vehicle.js';
+
+const PAGE_SIZE = 20;
+const SORTS = [
+  ['created_at:desc', 'Newest first'],
+  ['created_at:asc', 'Oldest first'],
+  ['price:asc', 'Price: low to high'],
+  ['price:desc', 'Price: high to low'],
+  ['year:desc', 'Year: newest'],
+  ['year:asc', 'Year: oldest'],
+];
+const INITIAL = { q: '', status: '', inStock: false, sort: 'created_at:desc', page: 1 };
+
+function toQuery(filters) {
+  const [sort_by, order] = filters.sort.split(':');
+  return {
+    q: filters.q.trim() || undefined,
+    status: filters.status || undefined,
+    in_stock: filters.inStock ? true : undefined,
+    sort_by,
+    order,
+    page: filters.page,
+    page_size: PAGE_SIZE,
+  };
+}
+
+const selectClass =
+  'mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-indigo-600';
+
+function Filters({ filters, onChange }) {
+  const set = (patch) => onChange({ ...filters, ...patch, page: 1 });
+  return (
+    <form
+      role="search"
+      onSubmit={(e) => e.preventDefault()}
+      className="mb-4 grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-4"
+    >
+      <label className="text-sm font-medium text-slate-800">
+        Search
+        <input
+          type="search"
+          aria-label="Search vehicles"
+          placeholder="Make, model, trim or color"
+          value={filters.q}
+          maxLength={100}
+          onChange={(e) => set({ q: e.target.value })}
+          className={selectClass}
+        />
+      </label>
+      <label className="text-sm font-medium text-slate-800">
+        Status
+        <select
+          value={filters.status}
+          onChange={(e) => set({ status: e.target.value })}
+          className={selectClass}
+        >
+          <option value="">All</option>
+          <option value="active">Active</option>
+          <option value="discontinued">Discontinued</option>
+        </select>
+      </label>
+      <label className="text-sm font-medium text-slate-800">
+        Sort by
+        <select
+          value={filters.sort}
+          onChange={(e) => set({ sort: e.target.value })}
+          className={selectClass}
+        >
+          {SORTS.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium text-slate-800">
+        <input
+          type="checkbox"
+          checked={filters.inStock}
+          onChange={(e) => set({ inStock: e.target.checked })}
+          className="h-4 w-4 rounded border-slate-400 accent-indigo-700"
+        />
+        In stock only
+      </label>
+    </form>
+  );
+}
+
+function VehicleTable({ vehicles, onAction }) {
+  return (
+    <table aria-label="Vehicles" className={tableClass}>
+      <thead className={theadClass}>
+        <tr>
+          <th scope="col" className={thClass}>
+            Vehicle
+          </th>
+          <th scope="col" className={thClass}>
+            Color
+          </th>
+          <th scope="col" className={`${thClass} text-right`}>
+            Price
+          </th>
+          <th scope="col" className={thClass}>
+            Stock
+          </th>
+          <th scope="col" className={`${thClass} text-right`}>
+            Actions
+          </th>
+        </tr>
+      </thead>
+      <tbody className={tbodyClass}>
+        {vehicles.map((v) => {
+          const label = vehicleLabel(v);
+          const active = v.status === 'active';
+          return (
+            <tr key={v.id} className={rowClass}>
+              <td data-label="Vehicle" className={`${cellClass} font-medium`}>
+                {label}
+              </td>
+              <td data-label="Color" className={cellClass}>
+                {v.color || '—'}
+              </td>
+              <td data-label="Price" className={`${cellClass} md:text-right tabular-nums`}>
+                {formatCents(v.price_cents)}
+              </td>
+              <td data-label="Stock" className={cellClass}>
+                <StockBadge quantity={v.quantity} status={v.status} />
+              </td>
+              <td className="flex flex-wrap justify-end gap-1 pt-2 md:table-cell md:px-3 md:py-2 md:text-right">
+                <Button
+                  aria-label={`Purchase ${label}`}
+                  disabled={!active || v.quantity <= 0}
+                  onClick={() => onAction('purchase', v)}
+                >
+                  Purchase
+                </Button>{' '}
+                <Button
+                  variant="secondary"
+                  aria-label={`Restock ${label}`}
+                  onClick={() => onAction('restock', v)}
+                >
+                  Restock
+                </Button>{' '}
+                <Button
+                  variant="ghost"
+                  aria-label={`Edit ${label}`}
+                  onClick={() => onAction('edit', v)}
+                >
+                  Edit
+                </Button>
+                {active && (
+                  <>
+                    {' '}
+                    <Button
+                      variant="ghost"
+                      aria-label={`Discontinue ${label}`}
+                      className="text-red-700"
+                      onClick={() => onAction('discontinue', v)}
+                    >
+                      Discontinue
+                    </Button>
+                  </>
+                )}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+export default function InventoryPage() {
+  const [filters, setFilters] = useState(INITIAL);
+  const [dialog, setDialog] = useState({ kind: null, vehicle: null });
+  const { data, loading, error, refetch } = useVehicles(toQuery(filters));
+  const discontinue = useDiscontinueVehicle();
+  const toast = useToast();
+  const close = () => setDialog({ kind: null, vehicle: null });
+
+  async function confirmDiscontinue() {
+    const { vehicle } = dialog;
+    try {
+      await discontinue.mutate(vehicle.id);
+      toast.success(`Discontinued ${vehicleLabel(vehicle)}`);
+    } catch (err) {
+      toast.error(err.message);
+    }
+    close();
+  }
+
+  return (
+    <>
+      <PageHeader title="Inventory" description="Every vehicle model the dealership stocks.">
+        <Button onClick={() => setDialog({ kind: 'create', vehicle: null })}>Add vehicle</Button>
+      </PageHeader>
+      <Filters filters={filters} onChange={setFilters} />
+      <AsyncState
+        loading={loading && !data}
+        error={error}
+        onRetry={refetch}
+        empty={data?.items.length === 0}
+        emptyMessage="No vehicles match these filters."
+      >
+        {data && (
+          <div aria-busy={loading}>
+            <VehicleTable
+              vehicles={data.items}
+              onAction={(kind, vehicle) => setDialog({ kind, vehicle })}
+            />
+            <Pagination
+              page={data.page}
+              pageSize={data.page_size}
+              total={data.total}
+              onPageChange={(page) => setFilters((f) => ({ ...f, page }))}
+            />
+          </div>
+        )}
+      </AsyncState>
+
+      <VehicleFormDialog open={dialog.kind === 'create'} onClose={close} />
+      <VehicleFormDialog open={dialog.kind === 'edit'} vehicle={dialog.vehicle} onClose={close} />
+      <PurchaseDialog open={dialog.kind === 'purchase'} vehicle={dialog.vehicle} onClose={close} />
+      <RestockDialog open={dialog.kind === 'restock'} vehicle={dialog.vehicle} onClose={close} />
+      <ConfirmDialog
+        open={dialog.kind === 'discontinue'}
+        title="Discontinue vehicle"
+        confirmLabel="Discontinue"
+        loading={discontinue.loading}
+        onConfirm={confirmDiscontinue}
+        onClose={close}
+      >
+        {dialog.vehicle && (
+          <p>
+            <strong>{vehicleLabel(dialog.vehicle)}</strong> will no longer be sold. Its history is
+            kept, and a restock reactivates it.
+          </p>
+        )}
+      </ConfirmDialog>
+    </>
+  );
+}
