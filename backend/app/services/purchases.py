@@ -8,7 +8,9 @@ from sqlalchemy.orm import Session
 from app.dependencies import Pagination
 from app.errors import AppError, not_found
 from app.models import MovementReason, Purchase, Vehicle, VehicleStatus, utcnow
-from app.schemas import PurchaseCreate
+from app.schemas import PurchaseCreate, PurchaseOut
+from app.services import idempotency
+from app.services.idempotency import IdempotentRequest
 from app.services.stock import record_movement
 
 
@@ -50,8 +52,10 @@ def _refusal(db: Session, data: PurchaseCreate) -> AppError:
     )
 
 
-def create_purchase(db: Session, data: PurchaseCreate) -> Purchase:
-    """Decrement stock and record the sale in one transaction (FR-10, FR-11, FR-13)."""
+def create_purchase(
+    db: Session, data: PurchaseCreate, idem: IdempotentRequest | None = None
+) -> Purchase:
+    """Decrement stock and record the sale in one transaction (FR-10, FR-11, FR-13, FR-25)."""
     unit_price_cents = _decrement_stock(db, data.vehicle_id, data.quantity)
     if unit_price_cents is None:
         db.rollback()
@@ -67,7 +71,8 @@ def create_purchase(db: Session, data: PurchaseCreate) -> Purchase:
     db.add(purchase)
     db.flush()
     record_movement(db, data.vehicle_id, -data.quantity, MovementReason.PURCHASE, purchase.id)
-    db.commit()
+    idempotency.remember(db, idem, 201, PurchaseOut.model_validate(purchase))
+    idempotency.commit(db, idem)
     db.refresh(purchase)
     return purchase
 
