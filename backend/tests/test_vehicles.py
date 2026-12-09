@@ -121,3 +121,34 @@ def test_get_missing_vehicle_returns_404(client: TestClient) -> None:
     error = response.json()["error"]
     assert error["code"] == "NOT_FOUND"
     assert error["details"] == {"resource": "vehicle", "id": 9999}
+
+
+def create_many(client: TestClient, count: int) -> list[dict[str, Any]]:
+    created = []
+    for index in range(count):
+        response = client.post("/api/vehicles", json=vehicle_payload(model=f"Model {index:02d}"))
+        assert response.status_code == 201
+        created.append(response.json())
+    return created
+
+
+def test_list_vehicles_is_paginated_with_default_page_size(client: TestClient) -> None:
+    create_many(client, 25)
+
+    first = client.get("/api/vehicles").json()
+    second = client.get("/api/vehicles", params={"page": 2}).json()
+    custom = client.get("/api/vehicles", params={"page": 3, "page_size": 10}).json()
+
+    assert (len(first["items"]), first["total"], first["page"], first["page_size"]) == (20, 25, 1, 20)
+    assert (len(second["items"]), second["page"]) == (5, 2)
+    assert (len(custom["items"]), custom["page_size"]) == (5, 10)
+    first_ids = {item["id"] for item in first["items"]}
+    assert first_ids.isdisjoint(item["id"] for item in second["items"])
+
+
+@pytest.mark.parametrize("params", [{"page_size": 101}, {"page_size": 0}, {"page": 0}])
+def test_list_vehicles_rejects_bad_pagination(client: TestClient, params: dict[str, int]) -> None:
+    response = client.get("/api/vehicles", params=params)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
