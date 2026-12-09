@@ -202,3 +202,20 @@ def test_list_vehicles_filters_by_make_model_year(
     client: TestClient, params: dict[str, Any], expected: set[str]
 ) -> None:
     assert set(list_models(client, **params)) == expected
+
+
+@pytest.mark.usefixtures("inventory")
+@pytest.mark.parametrize(
+    ("params", "expected"),
+    [
+        ({"min_price": 2_699_900}, {"Camry", "Accord", "Mustang"}),
+        ({"max_price": 2_499_900}, {"Corolla", "Civic"}),
+        ({"min_price": 2_400_000, "max_price": 2_900_000}, {"Camry", "Civic", "Accord"}),
+        ({"in_stock": True}, {"Camry", "Civic", "Accord", "Mustang"}),
+        ({"in_stock": False}, {"Corolla"}),
+    ],
+)
+def test_list_vehicles_filters_by_price_and_stock(
+    client: TestClient, params: dict[str, Any], expected: set[str]
+) -> None:
+    assert set(list_models(client, **params)) == expected
