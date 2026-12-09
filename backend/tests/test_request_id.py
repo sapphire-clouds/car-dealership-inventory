@@ -9,3 +9,9 @@ def test_response_carries_generated_request_id(client: TestClient) -> None:
 
     assert len(first.headers["X-Request-ID"]) >= 16
     assert first.headers["X-Request-ID"] != second.headers["X-Request-ID"]
+
+
+def test_incoming_request_id_is_echoed(client: TestClient) -> None:
+    response = client.get("/api/health", headers={"X-Request-ID": "abc-123"})
+
+    assert response.headers["X-Request-ID"] == "abc-123"
