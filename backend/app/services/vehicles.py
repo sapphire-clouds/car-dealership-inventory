@@ -31,15 +31,21 @@ def _duplicate_error(vehicle: Vehicle) -> AppError:
     )
 
 
-def create_vehicle(db: Session, data: VehicleCreate) -> Vehicle:
-    vehicle = Vehicle(**data.model_dump())
-    db.add(vehicle)
+def _commit_or_duplicate(db: Session, vehicle: Vehicle) -> None:
+    """Commit, translating the identity unique constraint into DUPLICATE_VEHICLE (FR-3)."""
+    error = _duplicate_error(vehicle)  # capture attempted values before a failed flush
     try:
         db.commit()
     except IntegrityError as exc:
         db.rollback()
-        raise _duplicate_error(vehicle) from exc
+        raise error from exc
     db.refresh(vehicle)
+
+
+def create_vehicle(db: Session, data: VehicleCreate) -> Vehicle:
+    vehicle = Vehicle(**data.model_dump())
+    db.add(vehicle)
+    _commit_or_duplicate(db, vehicle)
     return vehicle
 
 
@@ -100,6 +106,5 @@ def update_vehicle(db: Session, vehicle_id: int, data: VehicleUpdate) -> Vehicle
     vehicle = get_vehicle(db, vehicle_id)
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(vehicle, field, value)
-    db.commit()
-    db.refresh(vehicle)
+    _commit_or_duplicate(db, vehicle)
     return vehicle
