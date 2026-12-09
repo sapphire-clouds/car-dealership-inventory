@@ -135,9 +135,9 @@ class PurchaseOut(BaseModel):
 
 class RestockCreate(BaseModel):
     vehicle_id: int
-    quantity: int
-    unit_cost_cents: int
-    supplier: str
+    quantity: int = Field(ge=1, le=MAX_QUANTITY)
+    unit_cost_cents: PriceCents
+    supplier: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 
 class RestockOut(BaseModel):
