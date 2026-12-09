@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
+### Added
+- `POST /api/vehicles` with field validation and 422 `VALIDATION_ERROR` field maps (FR-1, FR-2).
+- 409 `DUPLICATE_VEHICLE` on create and PATCH, backed by a unique constraint (FR-3).
+- `GET /api/vehicles` with pagination (FR-4), filters `make`, `model`, `year`, `min_price`,
+  `max_price`, `status`, `in_stock`, free-text `q` (FR-5) and sorting (FR-6).
+- `GET /api/vehicles/{id}` with 404 `NOT_FOUND` details (FR-7).
+- `PATCH /api/vehicles/{id}` for descriptive fields and price; rejects stock/status changes (FR-8).
+- `DELETE /api/vehicles/{id}` soft-deletes to `discontinued` (FR-9).
+- Indexes on make, model, year and status (NFR-1).
+
+### Changed
+- Test suite migrates a template database once per session.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added
