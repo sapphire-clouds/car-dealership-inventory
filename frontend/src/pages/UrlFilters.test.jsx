@@ -1,5 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Link, useNavigate } from 'react-router-dom';
 import InventoryPage from './InventoryPage.jsx';
 import PurchasesPage from './PurchasesPage.jsx';
 import { jsonResponse, lastQuery, page, routeFetch } from '../test/http.js';
@@ -83,3 +84,35 @@ test('history pages keep the page number in the URL', async () => {
 
   await waitFor(() => expect(lastQuery(fetchMock, '/api/purchases').page).toBe('3'));
 });
+
+test('the search box follows back and forward navigation', async () => {
+  const user = userEvent.setup();
+  routeFetch({ 'GET /api/vehicles': () => jsonResponse(page([VEHICLE])) });
+  renderWithProviders(
+    <>
+      <InventoryPage />
+      <LocationDisplay />
+      <BackButton />
+    </>,
+    { route: '/vehicles' },
+  );
+  await screen.findByRole('table', { name: /vehicles/i });
+
+  await user.selectOptions(screen.getByLabelText(/status/i), 'active');
+  await user.click(screen.getByRole('link', { name: 'go to honda' }));
+  expect(screen.getByRole('searchbox', { name: /search/i })).toHaveValue('honda');
+
+  await user.click(screen.getByRole('button', { name: 'back' }));
+  expect(location()).toBe('/vehicles?status=active');
+  expect(screen.getByRole('searchbox', { name: /search/i })).toHaveValue('');
+});
+
+function BackButton() {
+  const navigate = useNavigate();
+  return (
+    <>
+      <button onClick={() => navigate(-1)}>back</button>
+      <Link to="/vehicles?q=honda">go to honda</Link>
+    </>
+  );
+}
