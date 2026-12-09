@@ -4,7 +4,7 @@ from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.errors import not_found
-from app.models import MovementReason, Restock, Vehicle, utcnow
+from app.models import MovementReason, Restock, Vehicle, VehicleStatus, utcnow
 from app.schemas import RestockCreate
 from app.services.stock import record_movement
 
@@ -14,7 +14,11 @@ def create_restock(db: Session, data: RestockCreate) -> Restock:
     updated = db.execute(
         update(Vehicle)
         .where(Vehicle.id == data.vehicle_id)
-        .values(quantity=Vehicle.quantity + data.quantity, updated_at=utcnow())
+        .values(
+            quantity=Vehicle.quantity + data.quantity,
+            status=VehicleStatus.ACTIVE.value,  # FR-17: a restock reactivates
+            updated_at=utcnow(),
+        )
         .returning(Vehicle.id)
     ).scalar_one_or_none()
     if updated is None:
