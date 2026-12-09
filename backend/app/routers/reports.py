@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.schemas import LowStockReport
+from app.schemas import LowStockReport, SummaryReport
 from app.services import reports as service
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -20,3 +20,8 @@ def low_stock(
 ) -> dict[str, object]:
     limit = threshold if threshold is not None else request.app.state.settings.low_stock_threshold
     return {"threshold": limit, "items": service.low_stock(db, limit)}
+
+
+@router.get("/summary", response_model=SummaryReport)
+def summary(request: Request, db: Session = Depends(get_db)) -> dict[str, int]:
+    return service.summary(db, request.app.state.settings.low_stock_threshold)
