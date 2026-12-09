@@ -73,3 +73,16 @@ def test_restock_rejects_non_positive_values_and_blank_supplier(
     assert response.status_code == 422
     assert field in response.json()["error"]["details"]["fields"]
     assert client.get(f"/api/vehicles/{vehicle['id']}").json()["quantity"] == 2
+
+
+def test_restock_reactivates_discontinued_vehicle(
+    client: TestClient, make_vehicle: MakeVehicle
+) -> None:
+    vehicle = make_vehicle(quantity=0)
+    client.delete(f"/api/vehicles/{vehicle['id']}")
+
+    response = client.post("/api/restocks", json=restock_payload(vehicle["id"], quantity=2))
+
+    assert response.status_code == 201
+    stored = client.get(f"/api/vehicles/{vehicle['id']}").json()
+    assert (stored["status"], stored["quantity"]) == ("active", 2)
