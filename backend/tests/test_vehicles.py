@@ -225,7 +225,7 @@ def test_list_vehicles_filters_by_price_and_stock(
 @pytest.mark.parametrize(
     ("q", "expected"),
     [
-        ("cor", {"Corolla"}),
+        ("cor", {"Corolla", "Accord"}),
         ("HONDA", {"Civic", "Accord"}),
         ("red", {"Mustang"}),
         ("sport", {"Civic"}),
