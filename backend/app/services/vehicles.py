@@ -68,6 +68,8 @@ def _filtered_query(filters: VehicleFilters) -> Select[Vehicle]:
         query = query.where(Vehicle.price_cents >= filters.min_price)
     if filters.max_price is not None:
         query = query.where(Vehicle.price_cents <= filters.max_price)
+    if filters.status is not None:
+        query = query.where(Vehicle.status == filters.status)
     if filters.in_stock is True:
         query = query.where(Vehicle.quantity > 0)
     elif filters.in_stock is False:
