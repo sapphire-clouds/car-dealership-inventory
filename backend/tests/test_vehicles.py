@@ -324,3 +324,22 @@ def test_patch_into_duplicate_identity_returns_409(client: TestClient) -> None:
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "DUPLICATE_VEHICLE"
     assert client.get(f"/api/vehicles/{other['id']}").json()["color"] == "Blue"
+
+
+def test_delete_vehicle_soft_deletes_as_discontinued(client: TestClient) -> None:
+    created = client.post("/api/vehicles", json=vehicle_payload()).json()
+
+    response = client.delete(f"/api/vehicles/{created['id']}")
+
+    assert response.status_code == 204
+    assert response.content == b""
+    stored = client.get(f"/api/vehicles/{created['id']}").json()
+    assert stored["status"] == "discontinued"
+    assert stored["quantity"] == created["quantity"]
+
+
+def test_delete_missing_vehicle_returns_404(client: TestClient) -> None:
+    response = client.delete("/api/vehicles/9999")
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "NOT_FOUND"
