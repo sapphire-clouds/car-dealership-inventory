@@ -7,9 +7,10 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import Pagination, pagination
-from app.models import Vehicle
+from app.models import StockMovement, Vehicle
 from app.schemas import (
     Page,
+    StockAdjustment,
     StockMovementOut,
     VehicleCreate,
     VehicleFilters,
@@ -51,6 +52,17 @@ def update_vehicle(vehicle_id: int, data: VehicleUpdate, db: Session = Depends(g
 def delete_vehicle(vehicle_id: int, db: Session = Depends(get_db)) -> Response:
     service.discontinue_vehicle(db, vehicle_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{vehicle_id}/adjust",
+    response_model=StockMovementOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def adjust_vehicle_stock(
+    vehicle_id: int, data: StockAdjustment, db: Session = Depends(get_db)
+) -> StockMovement:
+    return stock.adjust_stock(db, vehicle_id, data)
 
 
 @router.get("/{vehicle_id}/movements", response_model=Page[StockMovementOut])
