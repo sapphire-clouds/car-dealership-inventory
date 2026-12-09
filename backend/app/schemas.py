@@ -64,3 +64,6 @@ class VehicleFilters(BaseModel):
     make: str | None = Field(default=None, max_length=50)
     model: str | None = Field(default=None, max_length=50)
     year: int | None = None
+    min_price: int | None = Field(default=None, ge=0, description="Minimum price in cents")
+    max_price: int | None = Field(default=None, ge=0, description="Maximum price in cents")
+    in_stock: bool | None = None

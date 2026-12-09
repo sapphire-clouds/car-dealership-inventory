@@ -52,6 +52,14 @@ def _filtered_query(filters: VehicleFilters) -> Select[Vehicle]:
         query = query.where(func.lower(Vehicle.model) == filters.model.strip().lower())
     if filters.year is not None:
         query = query.where(Vehicle.year == filters.year)
+    if filters.min_price is not None:
+        query = query.where(Vehicle.price_cents >= filters.min_price)
+    if filters.max_price is not None:
+        query = query.where(Vehicle.price_cents <= filters.max_price)
+    if filters.in_stock is True:
+        query = query.where(Vehicle.quantity > 0)
+    elif filters.in_stock is False:
+        query = query.where(Vehicle.quantity == 0)
     return query
 
 
