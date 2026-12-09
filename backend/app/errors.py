@@ -37,6 +37,15 @@ class AppError(Exception):
         self.details = details or {}
 
 
+class IdempotentReplay(Exception):  # noqa: N818 - a signal, not an error
+    """Short-circuits a request with the response stored for its Idempotency-Key (FR-25)."""
+
+    def __init__(self, status_code: int, body: Any) -> None:
+        super().__init__(f"replay {status_code}")
+        self.status_code = status_code
+        self.body = body
+
+
 def error_response(
     status_code: int, code: str, message: str, details: dict[str, Any] | None = None
 ) -> JSONResponse:
@@ -77,8 +86,16 @@ async def _unhandled_error_handler(_request: Request, exc: Exception) -> JSONRes
     return error_response(500, "INTERNAL_ERROR", "Internal server error")
 
 
+async def _replay_handler(_request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, IdempotentReplay)
+    return JSONResponse(
+        status_code=exc.status_code, content=exc.body, headers={"Idempotent-Replayed": "true"}
+    )
+
+
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, _app_error_handler)
+    app.add_exception_handler(IdempotentReplay, _replay_handler)
     app.add_exception_handler(StarletteHTTPException, _http_error_handler)
     app.add_exception_handler(RequestValidationError, _validation_error_handler)
     app.add_exception_handler(Exception, _unhandled_error_handler)

@@ -6,12 +6,16 @@ from sqlalchemy.orm import Session
 from app.dependencies import Pagination
 from app.errors import not_found
 from app.models import MovementReason, Restock, Vehicle, VehicleStatus, utcnow
-from app.schemas import RestockCreate
+from app.schemas import RestockCreate, RestockOut
+from app.services import idempotency
+from app.services.idempotency import IdempotentRequest
 from app.services.stock import record_movement
 
 
-def create_restock(db: Session, data: RestockCreate) -> Restock:
-    """Increment stock and record the delivery in one transaction (FR-15)."""
+def create_restock(
+    db: Session, data: RestockCreate, idem: IdempotentRequest | None = None
+) -> Restock:
+    """Increment stock and record the delivery in one transaction (FR-15, FR-25)."""
     updated = db.execute(
         update(Vehicle)
         .where(Vehicle.id == data.vehicle_id)
@@ -29,7 +33,8 @@ def create_restock(db: Session, data: RestockCreate) -> Restock:
     db.add(restock)
     db.flush()
     record_movement(db, data.vehicle_id, data.quantity, MovementReason.RESTOCK, restock.id)
-    db.commit()
+    idempotency.remember(db, idem, 201, RestockOut.model_validate(restock))
+    idempotency.commit(db, idem)
     db.refresh(restock)
     return restock
 
