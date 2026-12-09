@@ -76,6 +76,11 @@ class Vehicle(Base):
     )
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, onupdate=utcnow)
+    # FR-26: bumped by every ORM update (PATCH, soft delete). Atomic stock statements
+    # (purchase, restock, adjust) do not bump it: they never conflict with descriptive edits.
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+
+    __mapper_args__ = {"version_id_col": version}
 
 
 class Purchase(Base):

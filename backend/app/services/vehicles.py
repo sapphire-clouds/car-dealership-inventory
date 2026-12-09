@@ -3,6 +3,7 @@
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.exc import StaleDataError
 
 from app.dependencies import Pagination
 from app.errors import AppError, not_found
@@ -108,11 +109,36 @@ def list_vehicles(
     return list(items), total
 
 
-def update_vehicle(db: Session, vehicle_id: int, data: VehicleUpdate) -> Vehicle:
+def _stale(vehicle_id: int, expected: int, current: int) -> AppError:
+    return AppError(
+        409,
+        "STALE_VERSION",
+        "The vehicle was changed by someone else; reload and retry",
+        {"expected_version": expected, "current_version": current},
+    )
+
+
+def update_vehicle(
+    db: Session, vehicle_id: int, data: VehicleUpdate, expected_version: int | None
+) -> Vehicle:
+    """Apply a PATCH guarded by optimistic locking (FR-8, FR-26)."""
     vehicle = get_vehicle(db, vehicle_id)
-    for field, value in data.model_dump(exclude_unset=True).items():
+    if expected_version is None:
+        raise AppError(
+            428,
+            "PRECONDITION_REQUIRED",
+            "Send the vehicle's current version as If-Match or a 'version' field",
+            {"current_version": vehicle.version},
+        )
+    if vehicle.version != expected_version:
+        raise _stale(vehicle_id, expected_version, vehicle.version)
+    for field, value in data.model_dump(exclude_unset=True, exclude={"version"}).items():
         setattr(vehicle, field, value)
-    _flush_or_duplicate(db, vehicle)
+    try:
+        _flush_or_duplicate(db, vehicle)
+    except StaleDataError as exc:  # a concurrent PATCH committed between our read and write
+        db.rollback()
+        raise _stale(vehicle_id, expected_version, get_vehicle(db, vehicle_id).version) from exc
     db.commit()
     db.refresh(vehicle)
     return vehicle
