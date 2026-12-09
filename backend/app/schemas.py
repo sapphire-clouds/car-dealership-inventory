@@ -97,6 +97,7 @@ class VehicleFilters(BaseModel):
     year: int | None = None
     min_price: int | None = Field(default=None, ge=0, description="Minimum price in cents")
     max_price: int | None = Field(default=None, ge=0, description="Maximum price in cents")
+    status: Literal["active", "discontinued"] | None = None
     in_stock: bool | None = None
     q: str | None = Field(default=None, max_length=100, description="Free-text search")
     sort_by: Literal["price", "year", "created_at"] = "created_at"
