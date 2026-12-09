@@ -178,6 +178,17 @@ class SummaryReport(BaseModel):
     low_stock_count: int
 
 
+class SalesBucket(BaseModel):
+    key: str
+    units: int
+    revenue_cents: int
+
+
+class SalesReport(BaseModel):
+    group_by: Literal["day", "make"]
+    buckets: list[SalesBucket]
+
+
 class StockAdjustment(BaseModel):
     """Manual stock correction (FR-27). ``reason`` is mandatory and kept in the ledger."""
 
