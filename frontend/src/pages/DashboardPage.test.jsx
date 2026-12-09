@@ -13,6 +13,11 @@ const SUMMARY = {
   low_stock_count: 1,
 };
 
+const CHARTS = {
+  'GET /api/reports/sales': () => jsonResponse({ group_by: 'day', buckets: [] }),
+  'GET /api/reports/inventory-by-make': () => jsonResponse({ buckets: [] }),
+};
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -22,6 +27,7 @@ test('shows summary cards and the low-stock list', async () => {
     'GET /api/reports/summary': () => jsonResponse(SUMMARY),
     'GET /api/reports/low-stock': () =>
       jsonResponse({ threshold: 2, items: [{ ...VEHICLE, quantity: 1 }] }),
+    ...CHARTS,
   });
   renderWithProviders(<DashboardPage />);
 
@@ -43,9 +49,24 @@ test('shows an empty low-stock state and summary errors', async () => {
   routeFetch({
     'GET /api/reports/summary': () => errorResponse(503, 'SERVICE_UNAVAILABLE', 'DB down'),
     'GET /api/reports/low-stock': () => jsonResponse({ threshold: 2, items: [] }),
+    ...CHARTS,
   });
   renderWithProviders(<DashboardPage />);
 
   expect(await screen.findByText(/every active vehicle is well stocked/i)).toBeInTheDocument();
   expect(await screen.findByRole('alert')).toHaveTextContent('DB down');
+});
+
+test('includes both charts', async () => {
+  routeFetch({
+    'GET /api/reports/summary': () => jsonResponse(SUMMARY),
+    'GET /api/reports/low-stock': () => jsonResponse({ threshold: 2, items: [] }),
+    ...CHARTS,
+  });
+  renderWithProviders(<DashboardPage />);
+
+  expect(await screen.findByRole('figure', { name: /units sold/i })).toBeInTheDocument();
+  expect(
+    await screen.findByRole('figure', { name: /inventory value by make/i }),
+  ).toBeInTheDocument();
 });
