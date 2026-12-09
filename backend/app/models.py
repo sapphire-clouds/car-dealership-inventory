@@ -42,6 +42,13 @@ class VehicleStatus(StrEnum):
     DISCONTINUED = "discontinued"
 
 
+class MovementReason(StrEnum):
+    INITIAL = "initial"
+    PURCHASE = "purchase"
+    RESTOCK = "restock"
+    ADJUSTMENT = "adjustment"
+
+
 class Vehicle(Base):
     __tablename__ = "vehicles"
     __table_args__ = (
@@ -74,3 +81,16 @@ class Purchase(Base):
     unit_price_cents: Mapped[int] = mapped_column(Integer)
     total_cents: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, index=True)
+
+
+class StockMovement(Base):
+    """Immutable ledger row: one per change to a vehicle's quantity (FR-24)."""
+
+    __tablename__ = "stock_movements"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id"), index=True)
+    delta: Mapped[int] = mapped_column(Integer)
+    reason: Mapped[str] = mapped_column(String(20))
+    reference_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)

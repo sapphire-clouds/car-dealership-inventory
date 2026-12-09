@@ -131,3 +131,14 @@ class PurchaseOut(BaseModel):
     unit_price_cents: int
     total_cents: int
     created_at: datetime
+
+
+class StockMovementOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    vehicle_id: int
+    delta: int
+    reason: str
+    reference_id: int | None
+    created_at: datetime
