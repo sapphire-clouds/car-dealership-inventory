@@ -16,6 +16,7 @@ from app.schemas import (
     VehicleFilters,
     VehicleOut,
     VehicleUpdate,
+    error_responses,
 )
 from app.services import stock
 from app.services import vehicles as service
@@ -23,7 +24,12 @@ from app.services import vehicles as service
 router = APIRouter(prefix="/vehicles", tags=["vehicles"])
 
 
-@router.post("", response_model=VehicleOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=VehicleOut,
+    status_code=status.HTTP_201_CREATED,
+    responses=error_responses(409, 422),
+)
 def create_vehicle(data: VehicleCreate, db: Session = Depends(get_db)) -> Vehicle:
     return service.create_vehicle(db, data)
 
@@ -40,14 +46,14 @@ def _parse_if_match(value: str | None) -> int | None:
     return int(cleaned) if cleaned.isdigit() else 0
 
 
-@router.get("/{vehicle_id}", response_model=VehicleOut)
+@router.get("/{vehicle_id}", response_model=VehicleOut, responses=error_responses(404, 422))
 def get_vehicle(vehicle_id: int, response: Response, db: Session = Depends(get_db)) -> Vehicle:
     vehicle = service.get_vehicle(db, vehicle_id)
     response.headers["ETag"] = _etag(vehicle)
     return vehicle
 
 
-@router.get("", response_model=Page[VehicleOut])
+@router.get("", response_model=Page[VehicleOut], responses=error_responses(422))
 def list_vehicles(
     filters: Annotated[VehicleFilters, Query()],
     paging: Pagination = Depends(pagination),
@@ -57,7 +63,9 @@ def list_vehicles(
     return {"items": items, "total": total, "page": paging.page, "page_size": paging.page_size}
 
 
-@router.patch("/{vehicle_id}", response_model=VehicleOut)
+@router.patch(
+    "/{vehicle_id}", response_model=VehicleOut, responses=error_responses(404, 409, 422, 428)
+)
 def update_vehicle(
     vehicle_id: int,
     data: VehicleUpdate,
@@ -71,7 +79,9 @@ def update_vehicle(
     return vehicle
 
 
-@router.delete("/{vehicle_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{vehicle_id}", status_code=status.HTTP_204_NO_CONTENT, responses=error_responses(404, 422)
+)
 def delete_vehicle(vehicle_id: int, db: Session = Depends(get_db)) -> Response:
     service.discontinue_vehicle(db, vehicle_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -81,6 +91,7 @@ def delete_vehicle(vehicle_id: int, db: Session = Depends(get_db)) -> Response:
     "/{vehicle_id}/adjust",
     response_model=StockMovementOut,
     status_code=status.HTTP_201_CREATED,
+    responses=error_responses(404, 409, 422),
 )
 def adjust_vehicle_stock(
     vehicle_id: int, data: StockAdjustment, db: Session = Depends(get_db)
@@ -88,7 +99,11 @@ def adjust_vehicle_stock(
     return stock.adjust_stock(db, vehicle_id, data)
 
 
-@router.get("/{vehicle_id}/movements", response_model=Page[StockMovementOut])
+@router.get(
+    "/{vehicle_id}/movements",
+    response_model=Page[StockMovementOut],
+    responses=error_responses(404, 422),
+)
 def list_vehicle_movements(
     vehicle_id: int,
     paging: Pagination = Depends(pagination),

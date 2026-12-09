@@ -7,13 +7,13 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.schemas import LowStockReport, SalesReport, SummaryReport
+from app.schemas import LowStockReport, SalesReport, SummaryReport, error_responses
 from app.services import reports as service
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
 
-@router.get("/low-stock", response_model=LowStockReport)
+@router.get("/low-stock", response_model=LowStockReport, responses=error_responses(422))
 def low_stock(
     request: Request,
     threshold: int | None = Query(
@@ -25,12 +25,12 @@ def low_stock(
     return {"threshold": limit, "items": service.low_stock(db, limit)}
 
 
-@router.get("/summary", response_model=SummaryReport)
+@router.get("/summary", response_model=SummaryReport, responses=error_responses())
 def summary(request: Request, db: Session = Depends(get_db)) -> dict[str, int]:
     return service.summary(db, request.app.state.settings.low_stock_threshold)
 
 
-@router.get("/sales", response_model=SalesReport)
+@router.get("/sales", response_model=SalesReport, responses=error_responses(422))
 def sales(
     group_by: Literal["day", "make"] = Query("day", description="Bucket by sale day or make"),
     start: datetime | None = Query(None, alias="from", description="Inclusive start (ISO 8601)"),
