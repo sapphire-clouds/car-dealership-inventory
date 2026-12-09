@@ -12,7 +12,7 @@ from app.errors import register_error_handlers
 from app.logging_config import configure_logging
 from app.middleware import register_middleware
 from app.migrations import upgrade_database
-from app.routers import health
+from app.routers import health, vehicles
 
 
 @asynccontextmanager
@@ -41,6 +41,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         expose_headers=["X-Request-ID", "ETag"],
     )
     app.include_router(health.router, prefix="/api")
+    app.include_router(vehicles.router, prefix="/api")
     return app
 
 
