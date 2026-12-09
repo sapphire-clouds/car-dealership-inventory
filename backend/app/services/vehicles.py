@@ -9,6 +9,12 @@ from app.errors import AppError, not_found
 from app.models import Vehicle
 from app.schemas import VehicleCreate, VehicleFilters
 
+SORT_COLUMNS = {
+    "price": Vehicle.price_cents,
+    "year": Vehicle.year,
+    "created_at": Vehicle.created_at,
+}
+
 
 def _duplicate_error(vehicle: Vehicle) -> AppError:
     return AppError(
@@ -78,7 +84,13 @@ def list_vehicles(
 ) -> tuple[list[Vehicle], int]:
     query = _filtered_query(filters)
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    column = SORT_COLUMNS[filters.sort_by]
+    ordering = (
+        (column.asc(), Vehicle.id.asc())
+        if filters.order == "asc"
+        else (column.desc(), Vehicle.id.desc())
+    )
     items = db.scalars(
-        query.order_by(Vehicle.id).offset(paging.offset).limit(paging.page_size)
+        query.order_by(*ordering).offset(paging.offset).limit(paging.page_size)
     ).all()
     return list(items), total
