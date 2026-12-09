@@ -110,5 +110,6 @@ export const api = {
     lowStock: (threshold, opts) =>
       request('/api/reports/low-stock', { params: { threshold }, ...opts }),
     sales: (params, opts) => request('/api/reports/sales', { params, ...opts }),
+    inventoryByMake: (opts) => request('/api/reports/inventory-by-make', opts),
   },
 };

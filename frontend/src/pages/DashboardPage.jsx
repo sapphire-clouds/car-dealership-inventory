@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import AsyncState from '../components/AsyncState.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import StockBadge from '../components/StockBadge.jsx';
@@ -5,6 +6,9 @@ import { useLowStock } from '../hooks/useLowStock.js';
 import { useSummary } from '../hooks/useSummary.js';
 import { formatCents } from '../utils/money.js';
 import { vehicleLabel } from '../utils/vehicle.js';
+
+// Recharts is only needed here; load it after the summary so first paint stays light.
+const DashboardCharts = lazy(() => import('../components/DashboardCharts.jsx'));
 
 const number = new Intl.NumberFormat('en-US');
 
@@ -69,6 +73,9 @@ export default function DashboardPage() {
       <AsyncState loading={loading && !data} error={error} onRetry={refetch}>
         {data && <SummaryCards summary={data} />}
       </AsyncState>
+      <Suspense fallback={<AsyncState loading />}>
+        <DashboardCharts />
+      </Suspense>
       <LowStock />
     </>
   );
