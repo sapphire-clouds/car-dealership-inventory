@@ -94,9 +94,7 @@ def test_create_vehicle_accepts_boundary_years(client: TestClient) -> None:
     ],
     ids=["with-trim-and-color", "blank-trim-and-color"],
 )
-def test_create_duplicate_vehicle_returns_409(
-    client: TestClient, identity: dict[str, str]
-) -> None:
+def test_create_duplicate_vehicle_returns_409(client: TestClient, identity: dict[str, str]) -> None:
     first = client.post("/api/vehicles", json=vehicle_payload(**identity))
     second = client.post("/api/vehicles", json=vehicle_payload(price_cents=1, **identity))
 
@@ -139,7 +137,12 @@ def test_list_vehicles_is_paginated_with_default_page_size(client: TestClient) -
     second = client.get("/api/vehicles", params={"page": 2}).json()
     custom = client.get("/api/vehicles", params={"page": 3, "page_size": 10}).json()
 
-    assert (len(first["items"]), first["total"], first["page"], first["page_size"]) == (20, 25, 1, 20)
+    assert (len(first["items"]), first["total"], first["page"], first["page_size"]) == (
+        20,
+        25,
+        1,
+        20,
+    )
     assert (len(second["items"]), second["page"]) == (5, 2)
     assert (len(custom["items"]), custom["page_size"]) == (5, 10)
     first_ids = {item["id"] for item in first["items"]}
