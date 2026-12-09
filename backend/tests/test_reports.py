@@ -4,6 +4,10 @@ from collections.abc import Callable
 from typing import Any
 
 from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+from app.config import Settings
+from app.database import make_engine
 
 MakeVehicle = Callable[..., dict[str, Any]]
 
@@ -75,3 +79,68 @@ def test_summary_totals_inventory_value_and_revenue(
         "units_sold": 1,
         "low_stock_count": 1,
     }
+
+
+def _buy(client: TestClient, vehicle_id: int, quantity: int) -> int:
+    response = client.post(
+        "/api/purchases",
+        json={
+            "vehicle_id": vehicle_id,
+            "customer_name": "Asha Rao",
+            "customer_email": "asha@example.com",
+            "quantity": quantity,
+        },
+    )
+    assert response.status_code == 201
+    return int(response.json()["id"])
+
+
+def _backdate(settings: Settings, purchase_id: int, timestamp: str) -> None:
+    engine = make_engine(settings.database_url)
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                text("UPDATE purchases SET created_at = :ts WHERE id = :id"),
+                {"ts": timestamp, "id": purchase_id},
+            )
+    finally:
+        engine.dispose()
+
+
+def test_sales_report_groups_by_day_and_make(
+    client: TestClient, make_vehicle: MakeVehicle, settings: Settings
+) -> None:
+    toyota = make_vehicle(make="Toyota", price_cents=1_000_000, quantity=10)
+    honda = make_vehicle(make="Honda", price_cents=3_000_000, quantity=10)
+    _backdate(settings, _buy(client, toyota["id"], 2), "2026-01-10 09:00:00")
+    _backdate(settings, _buy(client, honda["id"], 1), "2026-01-10 17:00:00")
+    _backdate(settings, _buy(client, toyota["id"], 1), "2026-01-12 10:00:00")
+    _backdate(settings, _buy(client, honda["id"], 1), "2026-02-01 10:00:00")
+
+    by_day = client.get(
+        "/api/reports/sales", params={"from": "2026-01-01", "to": "2026-01-31T23:59:59Z"}
+    )
+    by_make = client.get("/api/reports/sales", params={"group_by": "make"})
+
+    assert by_day.status_code == 200
+    assert by_day.json() == {
+        "group_by": "day",
+        "buckets": [
+            {"key": "2026-01-10", "units": 3, "revenue_cents": 5_000_000},
+            {"key": "2026-01-12", "units": 1, "revenue_cents": 1_000_000},
+        ],
+    }
+    assert by_make.json() == {
+        "group_by": "make",
+        "buckets": [
+            {"key": "Honda", "units": 2, "revenue_cents": 6_000_000},
+            {"key": "Toyota", "units": 3, "revenue_cents": 3_000_000},
+        ],
+    }
+
+
+def test_sales_report_rejects_unknown_grouping(client: TestClient) -> None:
+    response = client.get("/api/reports/sales", params={"group_by": "color"})
+
+    assert response.status_code == 422
+    assert "group_by" in response.json()["error"]["details"]["fields"]
