@@ -1,7 +1,7 @@
 """Pydantic request and response schemas."""
 
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
@@ -68,3 +68,5 @@ class VehicleFilters(BaseModel):
     max_price: int | None = Field(default=None, ge=0, description="Maximum price in cents")
     in_stock: bool | None = None
     q: str | None = Field(default=None, max_length=100, description="Free-text search")
+    sort_by: Literal["price", "year", "created_at"] = "created_at"
+    order: Literal["asc", "desc"] = "desc"
