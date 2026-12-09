@@ -35,3 +35,19 @@ def test_purchase_records_sale_and_decrements_stock(
     assert body["quantity"] == 1
     assert body["created_at"].endswith(("Z", "+00:00"))
     assert client.get(f"/api/vehicles/{vehicle['id']}").json()["quantity"] == 2
+
+
+def test_purchase_snapshots_price_and_ignores_client_totals(
+    client: TestClient, make_vehicle: MakeVehicle
+) -> None:
+    vehicle = make_vehicle(price_cents=2_899_900, quantity=5)
+
+    response = client.post(
+        "/api/purchases",
+        json=purchase_payload(vehicle["id"], quantity=2, unit_price_cents=1, total_cents=1),
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["unit_price_cents"] == 2_899_900
+    assert body["total_cents"] == 5_799_800
