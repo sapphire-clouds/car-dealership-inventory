@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 MakeVehicle = Callable[..., dict[str, Any]]
@@ -48,3 +49,27 @@ def test_restock_of_missing_vehicle_returns_404(client: TestClient) -> None:
 
     assert response.status_code == 404
     assert response.json()["error"]["details"] == {"resource": "vehicle", "id": 9999}
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("quantity", 0),
+        ("quantity", -3),
+        ("unit_cost_cents", 0),
+        ("unit_cost_cents", -1),
+        ("supplier", ""),
+        ("supplier", "  "),
+        ("supplier", "x" * 101),
+    ],
+)
+def test_restock_rejects_non_positive_values_and_blank_supplier(
+    client: TestClient, make_vehicle: MakeVehicle, field: str, value: Any
+) -> None:
+    vehicle = make_vehicle(quantity=2)
+
+    response = client.post("/api/restocks", json=restock_payload(vehicle["id"], **{field: value}))
+
+    assert response.status_code == 422
+    assert field in response.json()["error"]["details"]["fields"]
+    assert client.get(f"/api/vehicles/{vehicle['id']}").json()["quantity"] == 2
