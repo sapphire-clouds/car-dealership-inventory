@@ -86,3 +86,25 @@ def test_restock_reactivates_discontinued_vehicle(
     assert response.status_code == 201
     stored = client.get(f"/api/vehicles/{vehicle['id']}").json()
     assert (stored["status"], stored["quantity"]) == ("active", 2)
+
+
+def test_list_restocks_paginates_and_filters_by_vehicle(
+    client: TestClient, make_vehicle: MakeVehicle
+) -> None:
+    first = make_vehicle()
+    second = make_vehicle()
+    ids = [
+        client.post("/api/restocks", json=restock_payload(vehicle["id"])).json()["id"]
+        for vehicle in (first, second, first)
+    ]
+
+    everything = client.get("/api/restocks").json()
+    assert [r["id"] for r in everything["items"]] == list(reversed(ids))
+    assert (everything["total"], everything["page"], everything["page_size"]) == (3, 1, 20)
+
+    paged = client.get("/api/restocks", params={"page": 2, "page_size": 2}).json()
+    assert [r["id"] for r in paged["items"]] == [ids[0]]
+
+    by_vehicle = client.get("/api/restocks", params={"vehicle_id": first["id"]}).json()
+    assert {r["id"] for r in by_vehicle["items"]} == {ids[0], ids[2]}
+    assert client.get("/api/restocks", params={"page_size": 500}).status_code == 422
