@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-10
+
+### Added
+- React 19 + Vite + Tailwind frontend (`frontend/`).
+- `api/client.js` with typed `ApiError`, `VITE_API_URL` base URL, `Idempotency-Key` and `If-Match` headers.
+- Hooks: `useFetch` (abort on unmount/param change), `useMutation` (query invalidation), `useVehicles`,
+  `usePurchases`, `useRestocks`, `useSummary`, `useLowStock` (SRS 7.1).
+- Inventory page with search, status/in-stock filters, sort, pagination and responsive table/cards (FE-1);
+  stock badges (FE-2); vehicle form with client and server validation (FE-3); purchase dialog with live
+  total (FE-4); restock dialog (FE-5); purchases and restocks history (FE-6); dashboard (FE-7).
+- Loading, empty and error-with-retry states (FE-8), toasts (FE-9), accessible modal, skip link,
+  labelled fields and focus styles (FE-10).
+- CI `frontend` job on Node 20: ESLint, Prettier, Vitest coverage (80% threshold) and build.
+
 ## [0.4.0] - 2026-12-10
 
 ### Added
