@@ -1,8 +1,11 @@
 """Purchase business rules (FR-10 to FR-14)."""
 
-from sqlalchemy import update
+from datetime import datetime
+
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from app.dependencies import Pagination
 from app.errors import AppError, not_found
 from app.models import Purchase, Vehicle, VehicleStatus, utcnow
 from app.schemas import PurchaseCreate
@@ -71,3 +74,26 @@ def get_purchase(db: Session, purchase_id: int) -> Purchase:
     if purchase is None:
         raise not_found("purchase", purchase_id)
     return purchase
+
+
+def list_purchases(
+    db: Session,
+    paging: Pagination,
+    vehicle_id: int | None = None,
+    start: datetime | None = None,
+    end: datetime | None = None,
+) -> tuple[list[Purchase], int]:
+    query = select(Purchase)
+    if vehicle_id is not None:
+        query = query.where(Purchase.vehicle_id == vehicle_id)
+    if start is not None:
+        query = query.where(Purchase.created_at >= start)
+    if end is not None:
+        query = query.where(Purchase.created_at <= end)
+    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    items = db.scalars(
+        query.order_by(Purchase.created_at.desc(), Purchase.id.desc())
+        .offset(paging.offset)
+        .limit(paging.page_size)
+    ).all()
+    return list(items), total
