@@ -49,15 +49,15 @@ class Vehicle(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    make: Mapped[str] = mapped_column(String(50))
-    model: Mapped[str] = mapped_column(String(50))
-    year: Mapped[int] = mapped_column(Integer)
+    make: Mapped[str] = mapped_column(String(50), index=True)
+    model: Mapped[str] = mapped_column(String(50), index=True)
+    year: Mapped[int] = mapped_column(Integer, index=True)
     trim: Mapped[str] = mapped_column(String(50), default="", server_default="")
     color: Mapped[str] = mapped_column(String(50), default="", server_default="")
     price_cents: Mapped[int] = mapped_column(Integer)
     quantity: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     status: Mapped[str] = mapped_column(
-        String(20), default=VehicleStatus.ACTIVE.value, server_default="active"
+        String(20), index=True, default=VehicleStatus.ACTIVE.value, server_default="active"
     )
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, onupdate=utcnow)
