@@ -261,3 +261,24 @@ def test_list_vehicles_rejects_unknown_sort(client: TestClient, params: dict[str
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_patch_vehicle_updates_descriptive_fields_and_price(client: TestClient) -> None:
+    created = client.post("/api/vehicles", json=vehicle_payload()).json()
+
+    response = client.patch(
+        f"/api/vehicles/{created['id']}",
+        json={"trim": "XSE", "color": "Midnight Black", "price_cents": 3_099_900},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["trim"], body["color"], body["price_cents"]) == (
+        "XSE",
+        "Midnight Black",
+        3_099_900,
+    )
+    assert (body["make"], body["model"], body["year"]) == ("Toyota", "Camry", 2024)
+    assert body["quantity"] == created["quantity"]
+    assert body["updated_at"] > created["updated_at"]
+    assert client.get(f"/api/vehicles/{created['id']}").json() == body
