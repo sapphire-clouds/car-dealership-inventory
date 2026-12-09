@@ -1,8 +1,9 @@
 """Restock business rules (FR-15 to FR-18)."""
 
-from sqlalchemy import update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from app.dependencies import Pagination
 from app.errors import not_found
 from app.models import MovementReason, Restock, Vehicle, VehicleStatus, utcnow
 from app.schemas import RestockCreate
@@ -31,3 +32,18 @@ def create_restock(db: Session, data: RestockCreate) -> Restock:
     db.commit()
     db.refresh(restock)
     return restock
+
+
+def list_restocks(
+    db: Session, paging: Pagination, vehicle_id: int | None = None
+) -> tuple[list[Restock], int]:
+    query = select(Restock)
+    if vehicle_id is not None:
+        query = query.where(Restock.vehicle_id == vehicle_id)
+    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    items = db.scalars(
+        query.order_by(Restock.created_at.desc(), Restock.id.desc())
+        .offset(paging.offset)
+        .limit(paging.page_size)
+    ).all()
+    return list(items), total
