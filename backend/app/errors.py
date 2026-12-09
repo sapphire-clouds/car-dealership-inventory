@@ -4,6 +4,7 @@ import logging
 from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -56,6 +57,21 @@ async def _http_error_handler(_request: Request, exc: Exception) -> JSONResponse
     return error_response(exc.status_code, code, str(exc.detail))
 
 
+def _field_name(location: tuple[int | str, ...]) -> str:
+    parts = [str(part) for part in location]
+    if parts and parts[0] in {"body", "query", "path", "header"}:
+        parts = parts[1:]
+    return ".".join(parts) or "request"
+
+
+async def _validation_error_handler(_request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, RequestValidationError)
+    fields: dict[str, str] = {}
+    for error in exc.errors():
+        fields.setdefault(_field_name(tuple(error["loc"])), str(error["msg"]))
+    return error_response(422, "VALIDATION_ERROR", "Request validation failed", {"fields": fields})
+
+
 async def _unhandled_error_handler(_request: Request, exc: Exception) -> JSONResponse:
     logger.exception("Unhandled error", exc_info=exc)
     return error_response(500, "INTERNAL_ERROR", "Internal server error")
@@ -64,4 +80,14 @@ async def _unhandled_error_handler(_request: Request, exc: Exception) -> JSONRes
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, _app_error_handler)
     app.add_exception_handler(StarletteHTTPException, _http_error_handler)
+    app.add_exception_handler(RequestValidationError, _validation_error_handler)
     app.add_exception_handler(Exception, _unhandled_error_handler)
+
+
+def not_found(resource: str, resource_id: int) -> AppError:
+    return AppError(
+        404,
+        "NOT_FOUND",
+        f"{resource.capitalize()} {resource_id} not found",
+        {"resource": resource, "id": resource_id},
+    )
