@@ -35,3 +35,14 @@ def test_create_vehicle_returns_201_with_stored_record(client: TestClient) -> No
     assert body["status"] == "active"
     assert body["created_at"].endswith(("Z", "+00:00"))
     assert body["updated_at"].endswith(("Z", "+00:00"))
+
+
+def test_create_vehicle_with_missing_fields_returns_422_with_field_errors(
+    client: TestClient,
+) -> None:
+    response = client.post("/api/vehicles", json={"make": "Toyota"})
+
+    assert response.status_code == 422
+    error = response.json()["error"]
+    assert error["code"] == "VALIDATION_ERROR"
+    assert set(error["details"]["fields"]) >= {"model", "year", "price_cents"}
