@@ -54,9 +54,7 @@ def test_vehicle_created_without_stock_has_no_movements(
     assert body["items"] == []
 
 
-def test_refused_purchase_writes_no_movement(
-    client: TestClient, make_vehicle: MakeVehicle
-) -> None:
+def test_refused_purchase_writes_no_movement(client: TestClient, make_vehicle: MakeVehicle) -> None:
     vehicle = make_vehicle(quantity=1)
     client.post(
         "/api/purchases",
