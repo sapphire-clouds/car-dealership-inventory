@@ -1,5 +1,8 @@
 """Reporting queries (FR-19, FR-20, FR-28). Read-only."""
 
+from datetime import datetime
+from typing import Literal
+
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
@@ -51,3 +54,31 @@ def low_stock(db: Session, threshold: int) -> list[Vehicle]:
             .order_by(Vehicle.quantity, Vehicle.id)
         ).all()
     )
+
+
+def sales(
+    db: Session,
+    group_by: Literal["day", "make"],
+    start: datetime | None = None,
+    end: datetime | None = None,
+) -> list[dict[str, object]]:
+    """Units sold and revenue per bucket, ordered by key (FR-28)."""
+    key = func.date(Purchase.created_at) if group_by == "day" else Vehicle.make
+    query = (
+        select(
+            key.label("key"),
+            func.sum(Purchase.quantity).label("units"),
+            func.sum(Purchase.total_cents).label("revenue_cents"),
+        )
+        .join(Vehicle, Vehicle.id == Purchase.vehicle_id)
+        .group_by(key)
+        .order_by(key)
+    )
+    if start is not None:
+        query = query.where(Purchase.created_at >= start)
+    if end is not None:
+        query = query.where(Purchase.created_at <= end)
+    return [
+        {"key": str(row.key), "units": int(row.units), "revenue_cents": int(row.revenue_cents)}
+        for row in db.execute(query)
+    ]

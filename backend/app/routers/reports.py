@@ -1,10 +1,13 @@
 """Report endpoints."""
 
+from datetime import datetime
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.schemas import LowStockReport, SummaryReport
+from app.schemas import LowStockReport, SalesReport, SummaryReport
 from app.services import reports as service
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -25,3 +28,13 @@ def low_stock(
 @router.get("/summary", response_model=SummaryReport)
 def summary(request: Request, db: Session = Depends(get_db)) -> dict[str, int]:
     return service.summary(db, request.app.state.settings.low_stock_threshold)
+
+
+@router.get("/sales", response_model=SalesReport)
+def sales(
+    group_by: Literal["day", "make"] = Query("day", description="Bucket by sale day or make"),
+    start: datetime | None = Query(None, alias="from", description="Inclusive start (ISO 8601)"),
+    end: datetime | None = Query(None, alias="to", description="Inclusive end (ISO 8601)"),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    return {"group_by": group_by, "buckets": service.sales(db, group_by, start, end)}
