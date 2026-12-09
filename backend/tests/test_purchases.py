@@ -79,3 +79,25 @@ def test_purchase_exceeding_stock_returns_409_and_leaves_stock(
     assert error["details"] == {"vehicle_id": vehicle["id"], "requested": 3, "available": 2}
     assert client.get(f"/api/vehicles/{vehicle['id']}").json()["quantity"] == 2
     assert count_rows(settings, "purchases") == 0
+
+
+def test_purchase_of_discontinued_vehicle_returns_409(
+    client: TestClient, make_vehicle: MakeVehicle
+) -> None:
+    vehicle = make_vehicle(quantity=4)
+    client.delete(f"/api/vehicles/{vehicle['id']}")
+
+    response = client.post("/api/purchases", json=purchase_payload(vehicle["id"]))
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "VEHICLE_DISCONTINUED"
+    assert client.get(f"/api/vehicles/{vehicle['id']}").json()["quantity"] == 4
+
+
+def test_purchase_of_missing_vehicle_returns_404(client: TestClient) -> None:
+    response = client.post("/api/purchases", json=purchase_payload(9999))
+
+    assert response.status_code == 404
+    error = response.json()["error"]
+    assert error["code"] == "NOT_FOUND"
+    assert error["details"] == {"resource": "vehicle", "id": 9999}
