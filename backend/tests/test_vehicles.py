@@ -343,3 +343,12 @@ def test_delete_missing_vehicle_returns_404(client: TestClient) -> None:
 
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "NOT_FOUND"
+
+
+def test_list_vehicles_filters_by_status(client: TestClient, inventory: dict[str, int]) -> None:
+    client.delete(f"/api/vehicles/{inventory['Mustang']}")
+
+    assert set(list_models(client, status="discontinued")) == {"Mustang"}
+    assert "Mustang" not in list_models(client, status="active")
+    assert len(list_models(client)) == len(INVENTORY)
+    assert client.get("/api/vehicles", params={"status": "sold"}).status_code == 422
