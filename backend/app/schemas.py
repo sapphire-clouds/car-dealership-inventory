@@ -163,6 +163,11 @@ class StockMovementOut(BaseModel):
     created_at: datetime
 
 
+class LowStockReport(BaseModel):
+    threshold: int
+    items: list[VehicleOut]
+
+
 class StockAdjustment(BaseModel):
     """Manual stock correction (FR-27). ``reason`` is mandatory and kept in the ledger."""
 
