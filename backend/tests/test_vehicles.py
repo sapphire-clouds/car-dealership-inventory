@@ -219,3 +219,19 @@ def test_list_vehicles_filters_by_price_and_stock(
     client: TestClient, params: dict[str, Any], expected: set[str]
 ) -> None:
     assert set(list_models(client, **params)) == expected
+
+
+@pytest.mark.usefixtures("inventory")
+@pytest.mark.parametrize(
+    ("q", "expected"),
+    [
+        ("cor", {"Corolla"}),
+        ("HONDA", {"Civic", "Accord"}),
+        ("red", {"Mustang"}),
+        ("sport", {"Civic"}),
+        ("  camry ", {"Camry"}),
+        ("nothing-matches", set()),
+    ],
+)
+def test_list_vehicles_free_text_search(client: TestClient, q: str, expected: set[str]) -> None:
+    assert set(list_models(client, q=q)) == expected
