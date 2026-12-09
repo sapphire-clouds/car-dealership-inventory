@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import AsyncState from '../components/AsyncState.jsx';
 import PageHeader from '../components/PageHeader.jsx';
@@ -11,6 +10,7 @@ import {
   thClass,
   theadClass,
 } from '../components/table.js';
+import { usePageParam } from '../hooks/usePageParam.js';
 import { useRestocks } from '../hooks/useRestocks.js';
 import { formatDateTime } from '../utils/dates.js';
 import { formatCents } from '../utils/money.js';
@@ -18,7 +18,7 @@ import { formatCents } from '../utils/money.js';
 const COLUMNS = ['Date', 'Vehicle', 'Supplier', 'Qty', 'Unit cost', 'Total cost'];
 
 export default function RestocksPage() {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = usePageParam();
   const { data, loading, error, refetch } = useRestocks({ page, page_size: 20 });
   return (
     <>
