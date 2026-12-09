@@ -1,0 +1,119 @@
+"""Vehicle business rules (FR-1 to FR-9)."""
+
+from sqlalchemy import Select, func, or_, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.dependencies import Pagination
+from app.errors import AppError, not_found
+from app.models import Vehicle, VehicleStatus
+from app.schemas import VehicleCreate, VehicleFilters, VehicleUpdate
+
+SORT_COLUMNS = {
+    "price": Vehicle.price_cents,
+    "year": Vehicle.year,
+    "created_at": Vehicle.created_at,
+}
+
+
+def _duplicate_error(vehicle: Vehicle) -> AppError:
+    return AppError(
+        409,
+        "DUPLICATE_VEHICLE",
+        "A vehicle with the same make, model, year, trim and color already exists",
+        {
+            "make": vehicle.make,
+            "model": vehicle.model,
+            "year": vehicle.year,
+            "trim": vehicle.trim,
+            "color": vehicle.color,
+        },
+    )
+
+
+def _commit_or_duplicate(db: Session, vehicle: Vehicle) -> None:
+    """Commit, translating the identity unique constraint into DUPLICATE_VEHICLE (FR-3)."""
+    error = _duplicate_error(vehicle)  # capture attempted values before a failed flush
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise error from exc
+    db.refresh(vehicle)
+
+
+def create_vehicle(db: Session, data: VehicleCreate) -> Vehicle:
+    vehicle = Vehicle(**data.model_dump())
+    db.add(vehicle)
+    _commit_or_duplicate(db, vehicle)
+    return vehicle
+
+
+def get_vehicle(db: Session, vehicle_id: int) -> Vehicle:
+    vehicle = db.get(Vehicle, vehicle_id)
+    if vehicle is None:
+        raise not_found("vehicle", vehicle_id)
+    return vehicle
+
+
+def _filtered_query(filters: VehicleFilters) -> Select[Vehicle]:
+    query = select(Vehicle)
+    if filters.make:
+        query = query.where(func.lower(Vehicle.make) == filters.make.strip().lower())
+    if filters.model:
+        query = query.where(func.lower(Vehicle.model) == filters.model.strip().lower())
+    if filters.year is not None:
+        query = query.where(Vehicle.year == filters.year)
+    if filters.min_price is not None:
+        query = query.where(Vehicle.price_cents >= filters.min_price)
+    if filters.max_price is not None:
+        query = query.where(Vehicle.price_cents <= filters.max_price)
+    if filters.status is not None:
+        query = query.where(Vehicle.status == filters.status)
+    if filters.in_stock is True:
+        query = query.where(Vehicle.quantity > 0)
+    elif filters.in_stock is False:
+        query = query.where(Vehicle.quantity == 0)
+    if filters.q and filters.q.strip():
+        term = filters.q.strip().lower()
+        query = query.where(
+            or_(
+                *(
+                    func.lower(column).contains(term, autoescape=True)
+                    for column in (Vehicle.make, Vehicle.model, Vehicle.trim, Vehicle.color)
+                )
+            )
+        )
+    return query
+
+
+def list_vehicles(
+    db: Session, filters: VehicleFilters, paging: Pagination
+) -> tuple[list[Vehicle], int]:
+    query = _filtered_query(filters)
+    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    column = SORT_COLUMNS[filters.sort_by]
+    ordering = (
+        (column.asc(), Vehicle.id.asc())
+        if filters.order == "asc"
+        else (column.desc(), Vehicle.id.desc())
+    )
+    items = db.scalars(
+        query.order_by(*ordering).offset(paging.offset).limit(paging.page_size)
+    ).all()
+    return list(items), total
+
+
+def update_vehicle(db: Session, vehicle_id: int, data: VehicleUpdate) -> Vehicle:
+    vehicle = get_vehicle(db, vehicle_id)
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(vehicle, field, value)
+    _commit_or_duplicate(db, vehicle)
+    return vehicle
+
+
+def discontinue_vehicle(db: Session, vehicle_id: int) -> None:
+    """Soft delete (FR-9): the row is kept so purchase history stays intact."""
+    vehicle = get_vehicle(db, vehicle_id)
+    vehicle.status = VehicleStatus.DISCONTINUED.value
+    db.commit()

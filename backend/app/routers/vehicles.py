@@ -1,0 +1,45 @@
+"""Vehicle endpoints. Thin: validation in schemas, rules in services."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, Response, status
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.dependencies import Pagination, pagination
+from app.models import Vehicle
+from app.schemas import Page, VehicleCreate, VehicleFilters, VehicleOut, VehicleUpdate
+from app.services import vehicles as service
+
+router = APIRouter(prefix="/vehicles", tags=["vehicles"])
+
+
+@router.post("", response_model=VehicleOut, status_code=status.HTTP_201_CREATED)
+def create_vehicle(data: VehicleCreate, db: Session = Depends(get_db)) -> Vehicle:
+    return service.create_vehicle(db, data)
+
+
+@router.get("/{vehicle_id}", response_model=VehicleOut)
+def get_vehicle(vehicle_id: int, db: Session = Depends(get_db)) -> Vehicle:
+    return service.get_vehicle(db, vehicle_id)
+
+
+@router.get("", response_model=Page[VehicleOut])
+def list_vehicles(
+    filters: Annotated[VehicleFilters, Query()],
+    paging: Pagination = Depends(pagination),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    items, total = service.list_vehicles(db, filters, paging)
+    return {"items": items, "total": total, "page": paging.page, "page_size": paging.page_size}
+
+
+@router.patch("/{vehicle_id}", response_model=VehicleOut)
+def update_vehicle(vehicle_id: int, data: VehicleUpdate, db: Session = Depends(get_db)) -> Vehicle:
+    return service.update_vehicle(db, vehicle_id, data)
+
+
+@router.delete("/{vehicle_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_vehicle(vehicle_id: int, db: Session = Depends(get_db)) -> Response:
+    service.discontinue_vehicle(db, vehicle_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

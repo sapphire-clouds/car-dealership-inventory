@@ -1,0 +1,104 @@
+"""Pydantic request and response schemas."""
+
+from datetime import UTC, datetime
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+
+MIN_YEAR = 1980
+MAX_PRICE_CENTS = 10_000_000_000  # $100M sanity cap (NFR-4 input limits)
+MAX_QUANTITY = 100_000
+
+RequiredText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+OptionalText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=50)]
+PriceCents = Annotated[int, Field(gt=0, le=MAX_PRICE_CENTS)]
+
+
+def max_model_year() -> int:
+    return datetime.now(UTC).year + 1
+
+
+class VehicleCreate(BaseModel):
+    make: RequiredText
+    model: RequiredText
+    year: int = Field(ge=MIN_YEAR)
+    trim: OptionalText = ""
+    color: OptionalText = ""
+    price_cents: PriceCents
+    quantity: int = Field(default=0, ge=0, le=MAX_QUANTITY)
+
+    @field_validator("year")
+    @classmethod
+    def year_not_beyond_next_model_year(cls, value: int) -> int:
+        if value > max_model_year():
+            raise ValueError(f"year must be between {MIN_YEAR} and {max_model_year()}")
+        return value
+
+
+class VehicleUpdate(BaseModel):
+    """PATCH body: descriptive fields and price only (FR-8).
+
+    Unknown fields (including ``quantity`` and ``status``) are rejected: stock only
+    changes through purchases, restocks and adjustments.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    make: RequiredText | None = None
+    model: RequiredText | None = None
+    year: int | None = Field(default=None, ge=MIN_YEAR)
+    trim: OptionalText | None = None
+    color: OptionalText | None = None
+    price_cents: PriceCents | None = None
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def reject_explicit_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("may not be null")
+        return value
+
+    @field_validator("year")
+    @classmethod
+    def year_not_beyond_next_model_year(cls, value: int | None) -> int | None:
+        if value is not None and value > max_model_year():
+            raise ValueError(f"year must be between {MIN_YEAR} and {max_model_year()}")
+        return value
+
+
+class VehicleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    make: str
+    model: str
+    year: int
+    trim: str
+    color: str
+    price_cents: int
+    quantity: int
+    status: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class Page[T](BaseModel):
+    items: list[T]
+    total: int
+    page: int
+    page_size: int
+
+
+class VehicleFilters(BaseModel):
+    """Query parameters for GET /api/vehicles (FR-5, FR-6)."""
+
+    make: str | None = Field(default=None, max_length=50)
+    model: str | None = Field(default=None, max_length=50)
+    year: int | None = None
+    min_price: int | None = Field(default=None, ge=0, description="Minimum price in cents")
+    max_price: int | None = Field(default=None, ge=0, description="Maximum price in cents")
+    status: Literal["active", "discontinued"] | None = None
+    in_stock: bool | None = None
+    q: str | None = Field(default=None, max_length=100, description="Free-text search")
+    sort_by: Literal["price", "year", "created_at"] = "created_at"
+    order: Literal["asc", "desc"] = "desc"
