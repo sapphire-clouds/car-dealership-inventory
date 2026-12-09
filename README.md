@@ -4,6 +4,20 @@ A full-stack inventory system for a car dealership: FastAPI + SQLite REST API, R
 
 > Work in progress. See [SRS.md](SRS.md) for the full specification.
 
+## Running locally (development)
+
+```powershell
+# API on http://localhost:8000 (docs at /docs)
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+cd backend; ..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+
+# Frontend on http://localhost:5173, proxying /api to the API
+cd frontend; npm ci; npm run dev
+```
+
+Frontend checks: `npm run lint`, `npm run coverage` (Vitest, 80% threshold), `npm run build`.
+
 ## Decisions
 
 Simple resolutions of points the SRS leaves open:
@@ -25,5 +39,12 @@ Simple resolutions of points the SRS leaves open:
 - **Idempotency-Key** is scoped per endpoint; only successful responses are stored, so refused requests can be retried with the same key; reusing a key with a different body returns 409 `IDEMPOTENCY_KEY_REUSED`.
 - **Optimistic locking**: PATCH without `If-Match`/`version` returns 428 `PRECONDITION_REQUIRED`; stock operations do not bump `version`.
 - **Manual adjustments** return the created ledger row (201) and may not take stock below zero (409 `INSUFFICIENT_STOCK`).
+
+- **Frontend data layer**: no React Query; `useFetch`/`useMutation` with a small tag-based invalidation bus meet SRS 7.1 with no extra dependency. Mutations refetch every view that shows the affected stock or money.
+- **One idempotency key per dialog**: purchase and restock dialogs generate a key when opened and reuse it for retries, so a timed-out request retried from the same dialog cannot double-record.
+- **Client validation mirrors the API** (`src/utils/validation.js`) but the server stays authoritative; its `details.fields` errors are shown on the same fields.
+- **Times are shown in UTC** (`2026-06-03 14:22 UTC`), matching the API and the report date semantics.
+- **Purchases/Restocks history shows the vehicle id** (the API returns `vehicle_id` only); it links to the vehicle.
+- **Node 20 support** (CI): Vitest 4.1, jsdom 29 and jest-dom 6.9 are pinned because their newer majors require Node 22.
 
 Architecture Decision Records live in [docs/adr/](docs/adr/).
