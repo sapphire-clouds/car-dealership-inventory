@@ -1,13 +1,13 @@
 """Vehicle business rules (FR-1 to FR-9)."""
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.dependencies import Pagination
 from app.errors import AppError, not_found
 from app.models import Vehicle
-from app.schemas import VehicleCreate
+from app.schemas import VehicleCreate, VehicleFilters
 
 
 def _duplicate_error(vehicle: Vehicle) -> AppError:
@@ -44,8 +44,21 @@ def get_vehicle(db: Session, vehicle_id: int) -> Vehicle:
     return vehicle
 
 
-def list_vehicles(db: Session, paging: Pagination) -> tuple[list[Vehicle], int]:
+def _filtered_query(filters: VehicleFilters) -> Select[Vehicle]:
     query = select(Vehicle)
+    if filters.make:
+        query = query.where(func.lower(Vehicle.make) == filters.make.strip().lower())
+    if filters.model:
+        query = query.where(func.lower(Vehicle.model) == filters.model.strip().lower())
+    if filters.year is not None:
+        query = query.where(Vehicle.year == filters.year)
+    return query
+
+
+def list_vehicles(
+    db: Session, filters: VehicleFilters, paging: Pagination
+) -> tuple[list[Vehicle], int]:
+    query = _filtered_query(filters)
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
     items = db.scalars(
         query.order_by(Vehicle.id).offset(paging.offset).limit(paging.page_size)

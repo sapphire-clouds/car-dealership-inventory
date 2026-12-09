@@ -1,12 +1,14 @@
 """Vehicle endpoints. Thin: validation in schemas, rules in services."""
 
-from fastapi import APIRouter, Depends, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import Pagination, pagination
 from app.models import Vehicle
-from app.schemas import Page, VehicleCreate, VehicleOut
+from app.schemas import Page, VehicleCreate, VehicleFilters, VehicleOut
 from app.services import vehicles as service
 
 router = APIRouter(prefix="/vehicles", tags=["vehicles"])
@@ -24,7 +26,9 @@ def get_vehicle(vehicle_id: int, db: Session = Depends(get_db)) -> Vehicle:
 
 @router.get("", response_model=Page[VehicleOut])
 def list_vehicles(
-    paging: Pagination = Depends(pagination), db: Session = Depends(get_db)
+    filters: Annotated[VehicleFilters, Query()],
+    paging: Pagination = Depends(pagination),
+    db: Session = Depends(get_db),
 ) -> dict[str, object]:
-    items, total = service.list_vehicles(db, paging)
+    items, total = service.list_vehicles(db, filters, paging)
     return {"items": items, "total": total, "page": paging.page, "page_size": paging.page_size}
