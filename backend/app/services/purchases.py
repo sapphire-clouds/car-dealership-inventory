@@ -3,8 +3,8 @@
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from app.errors import AppError
-from app.models import Purchase, Vehicle, utcnow
+from app.errors import AppError, not_found
+from app.models import Purchase, Vehicle, VehicleStatus, utcnow
 from app.schemas import PurchaseCreate
 
 
@@ -16,20 +16,33 @@ def _decrement_stock(db: Session, vehicle_id: int, quantity: int) -> int | None:
     """
     return db.execute(
         update(Vehicle)
-        .where(Vehicle.id == vehicle_id, Vehicle.quantity >= quantity)
+        .where(
+            Vehicle.id == vehicle_id,
+            Vehicle.status == VehicleStatus.ACTIVE.value,
+            Vehicle.quantity >= quantity,
+        )
         .values(quantity=Vehicle.quantity - quantity, updated_at=utcnow())
         .returning(Vehicle.price_cents)
     ).scalar_one_or_none()
 
 
 def _refusal(db: Session, data: PurchaseCreate) -> AppError:
+    """Explain why the guarded decrement matched no row (FR-11, FR-12)."""
     vehicle = db.get(Vehicle, data.vehicle_id)
-    available = vehicle.quantity if vehicle else 0
+    if vehicle is None:
+        return not_found("vehicle", data.vehicle_id)
+    if vehicle.status == VehicleStatus.DISCONTINUED.value:
+        return AppError(
+            409,
+            "VEHICLE_DISCONTINUED",
+            "Discontinued vehicles cannot be purchased",
+            {"vehicle_id": vehicle.id},
+        )
     return AppError(
         409,
         "INSUFFICIENT_STOCK",
-        f"Only {available} unit(s) in stock",
-        {"vehicle_id": data.vehicle_id, "requested": data.quantity, "available": available},
+        f"Only {vehicle.quantity} unit(s) in stock",
+        {"vehicle_id": vehicle.id, "requested": data.quantity, "available": vehicle.quantity},
     )
 
 
