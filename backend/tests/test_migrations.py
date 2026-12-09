@@ -57,3 +57,17 @@ def test_app_migrates_database_on_startup(tmp_path: Path) -> None:
     finally:
         engine.dispose()
     assert current == head_revision()
+
+
+def test_vehicles_table_has_indexes_for_filter_columns(tmp_path: Path) -> None:
+    url = f"sqlite:///{(tmp_path / 'indexes.db').as_posix()}"
+    upgrade_database(url)
+
+    engine = make_engine(url)
+    try:
+        with engine.connect() as conn:
+            indexes = inspect(conn).get_indexes("vehicles")
+    finally:
+        engine.dispose()
+    indexed_columns = {column for index in indexes for column in index["column_names"]}
+    assert {"make", "model", "year", "status"} <= indexed_columns
