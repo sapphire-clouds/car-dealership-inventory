@@ -84,3 +84,22 @@ def test_create_vehicle_accepts_boundary_years(client: TestClient) -> None:
 
     assert oldest.status_code == 201
     assert newest.status_code == 201
+
+
+@pytest.mark.parametrize(
+    "identity",
+    [
+        {},
+        {"trim": "", "color": ""},
+    ],
+    ids=["with-trim-and-color", "blank-trim-and-color"],
+)
+def test_create_duplicate_vehicle_returns_409(
+    client: TestClient, identity: dict[str, str]
+) -> None:
+    first = client.post("/api/vehicles", json=vehicle_payload(**identity))
+    second = client.post("/api/vehicles", json=vehicle_payload(price_cents=1, **identity))
+
+    assert first.status_code == 201
+    assert second.status_code == 409
+    assert second.json()["error"]["code"] == "DUPLICATE_VEHICLE"
