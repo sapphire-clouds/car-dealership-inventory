@@ -1,11 +1,14 @@
 """Purchase endpoints."""
 
-from fastapi import APIRouter, Depends, status
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.dependencies import Pagination, pagination
 from app.models import Purchase
-from app.schemas import PurchaseCreate, PurchaseOut
+from app.schemas import Page, PurchaseCreate, PurchaseOut
 from app.services import purchases as service
 
 router = APIRouter(prefix="/purchases", tags=["purchases"])
@@ -19,3 +22,15 @@ def create_purchase(data: PurchaseCreate, db: Session = Depends(get_db)) -> Purc
 @router.get("/{purchase_id}", response_model=PurchaseOut)
 def get_purchase(purchase_id: int, db: Session = Depends(get_db)) -> Purchase:
     return service.get_purchase(db, purchase_id)
+
+
+@router.get("", response_model=Page[PurchaseOut])
+def list_purchases(
+    vehicle_id: int | None = Query(None, description="Only purchases of this vehicle"),
+    start: datetime | None = Query(None, alias="from", description="Inclusive start (ISO 8601)"),
+    end: datetime | None = Query(None, alias="to", description="Inclusive end (ISO 8601)"),
+    paging: Pagination = Depends(pagination),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    items, total = service.list_purchases(db, paging, vehicle_id, start, end)
+    return {"items": items, "total": total, "page": paging.page, "page_size": paging.page_size}
