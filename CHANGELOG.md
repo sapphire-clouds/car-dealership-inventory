@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
+### Added
+- `POST /api/purchases`: atomic guarded stock decrement, server-side price snapshot and total (FR-10, FR-13).
+- 409 `INSUFFICIENT_STOCK` (stock unchanged), 409 `VEHICLE_DISCONTINUED`, 404 for unknown vehicles (FR-11, FR-12).
+- `GET /api/purchases/{id}` and paginated `GET /api/purchases` with `vehicle_id`, `from`, `to` filters (FR-14).
+- `stock_movements` ledger written in the same transaction as every stock change, and
+  `GET /api/vehicles/{id}/movements` (FR-24).
+- Tests proving `quantity == sum(delta)` for every vehicle and that two simultaneous purchases of the
+  last unit produce exactly one 201 and one 409 (NFR-2).
+
 ## [0.2.0] - 2026-12-10
 
 ### Added

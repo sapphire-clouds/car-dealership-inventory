@@ -1,6 +1,7 @@
 import shutil
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -34,3 +35,24 @@ def client(settings: Settings) -> Iterator[TestClient]:
     app = create_app(settings)
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def make_vehicle(client: TestClient) -> Callable[..., dict[str, Any]]:
+    """Create a vehicle through the API; each call gets a unique model name."""
+    counter = iter(range(1, 10_000))
+
+    def factory(**overrides: Any) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "make": "Toyota",
+            "model": f"Model {next(counter)}",
+            "year": 2024,
+            "price_cents": 2_500_000,
+            "quantity": 5,
+        }
+        payload.update(overrides)
+        response = client.post("/api/vehicles", json=payload)
+        assert response.status_code == 201, response.text
+        return response.json()  # type: ignore[no-any-return]
+
+    return factory

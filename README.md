@@ -17,3 +17,6 @@ Simple resolutions of points the SRS leaves open:
 - **Validation errors** use `details.fields`, a map of field name to message, e.g. `{"fields": {"price_cents": "Input should be greater than 0"}}`.
 - **Vehicle creation accepts an initial `quantity`** (SRS 4.1 lists it with default 0).
 - **Inputs have upper bounds** (price ≤ $100M, quantity ≤ 100,000, text ≤ 50 chars) as NFR-4 input length limits.
+- **Purchase date filters are `from` / `to`** (ISO 8601, inclusive). A date-only value means midnight UTC, so `to=2026-03-20` excludes sales later that day; pass a full timestamp or the next day.
+- **Initial stock is a ledger entry.** Creating a vehicle with `quantity > 0` writes an `initial` movement, so `quantity == sum(stock_movements.delta)` holds for every vehicle (FR-24).
+- **Purchases decrement stock with one guarded `UPDATE ... WHERE status='active' AND quantity >= :q RETURNING price_cents`**, so the stock check, decrement and price snapshot are a single atomic statement. When no row matches, the service looks up why (404, `VEHICLE_DISCONTINUED` or `INSUFFICIENT_STOCK`).
