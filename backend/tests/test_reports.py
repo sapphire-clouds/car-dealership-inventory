@@ -144,3 +144,27 @@ def test_sales_report_rejects_unknown_grouping(client: TestClient) -> None:
 
     assert response.status_code == 422
     assert "group_by" in response.json()["error"]["details"]["fields"]
+
+
+def test_inventory_by_make_sums_units_and_value_largest_first(
+    client: TestClient, make_vehicle: MakeVehicle
+) -> None:
+    """FE-11: dashboard chart of inventory value by make (all stock on hand, like the summary)."""
+    make_vehicle(make="Honda", model="Civic", price_cents=2_000_000, quantity=2)
+    make_vehicle(make="Honda", model="Accord", price_cents=3_000_000, quantity=1)
+    make_vehicle(make="Toyota", model="Camry", price_cents=2_500_000, quantity=4)
+    old = make_vehicle(make="Kia", model="Rio", price_cents=1_000_000, quantity=1)
+    client.delete(f"/api/vehicles/{old['id']}")
+    make_vehicle(make="Ford", model="Focus", price_cents=1_500_000, quantity=0)
+
+    response = client.get("/api/reports/inventory-by-make")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "buckets": [
+            {"make": "Toyota", "units": 4, "value_cents": 10_000_000},
+            {"make": "Honda", "units": 3, "value_cents": 7_000_000},
+            {"make": "Kia", "units": 1, "value_cents": 1_000_000},
+            {"make": "Ford", "units": 0, "value_cents": 0},
+        ]
+    }
