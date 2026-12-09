@@ -147,3 +147,50 @@ def test_get_missing_purchase_returns_404(client: TestClient) -> None:
 
     assert response.status_code == 404
     assert response.json()["error"]["details"] == {"resource": "purchase", "id": 9999}
+
+
+def set_created_at(settings: Settings, table: str, row_id: int, timestamp: str) -> None:
+    engine = make_engine(settings.database_url)
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                text(f"UPDATE {table} SET created_at = :ts WHERE id = :id"),
+                {"ts": timestamp, "id": row_id},
+            )
+    finally:
+        engine.dispose()
+
+
+def test_list_purchases_paginates_and_filters(
+    client: TestClient, make_vehicle: MakeVehicle, settings: Settings
+) -> None:
+    first = make_vehicle(quantity=10)
+    second = make_vehicle(quantity=10)
+    dates = ["2026-01-10 09:00:00", "2026-02-15 12:00:00", "2026-03-20 18:30:00"]
+    ids = []
+    for vehicle, date in zip([first, first, second], dates, strict=True):
+        purchase = client.post("/api/purchases", json=purchase_payload(vehicle["id"])).json()
+        set_created_at(settings, "purchases", purchase["id"], date)
+        ids.append(purchase["id"])
+
+    everything = client.get("/api/purchases").json()
+    assert [p["id"] for p in everything["items"]] == list(reversed(ids))
+    assert (everything["total"], everything["page"], everything["page_size"]) == (3, 1, 20)
+
+    paged = client.get("/api/purchases", params={"page_size": 2, "page": 2}).json()
+    assert [p["id"] for p in paged["items"]] == [ids[0]]
+
+    by_vehicle = client.get("/api/purchases", params={"vehicle_id": first["id"]}).json()
+    assert {p["id"] for p in by_vehicle["items"]} == {ids[0], ids[1]}
+
+    in_range = client.get(
+        "/api/purchases", params={"from": "2026-02-01", "to": "2026-03-20T18:30:00Z"}
+    ).json()
+    assert {p["id"] for p in in_range["items"]} == {ids[1], ids[2]}
+
+
+def test_list_purchases_rejects_bad_dates(client: TestClient) -> None:
+    response = client.get("/api/purchases", params={"from": "yesterday"})
+
+    assert response.status_code == 422
+    assert "from" in response.json()["error"]["details"]["fields"]
