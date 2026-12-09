@@ -1,9 +1,19 @@
 """FR-25: Idempotency-Key on POST /api/purchases and POST /api/restocks."""
 
+import json
 from collections.abc import Callable
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
+
+from app.config import Settings
+from app.database import make_engine, make_session_factory
+from app.errors import IdempotentReplay
+from app.models import IdempotencyKey, StockMovement, Vehicle
+from app.schemas import PurchaseCreate
+from app.services import idempotency
+from app.services import purchases as purchases_service
 
 MakeVehicle = Callable[..., dict[str, Any]]
 
@@ -105,3 +115,38 @@ def test_overlong_key_is_rejected(client: TestClient, make_vehicle: MakeVehicle)
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_concurrent_duplicate_key_rolls_back_and_replays_winner(
+    make_vehicle: MakeVehicle, settings: Settings
+) -> None:
+    vehicle = make_vehicle(quantity=3)
+    data = PurchaseCreate.model_validate(purchase_body(vehicle["id"]))
+    engine = make_engine(settings.database_url)
+    sessions = make_session_factory(engine)
+    winner_body = {"id": 999, "note": "stored by the request that won the race"}
+    try:
+        with sessions() as db:
+            idem = idempotency.begin(db, "purchases", "race-key", data)
+            assert idem is not None
+            with sessions() as other:  # the concurrent request commits first
+                other.add(
+                    IdempotencyKey(
+                        scope="purchases",
+                        key="race-key",
+                        fingerprint=idem.fingerprint,
+                        status_code=201,
+                        response_body=json.dumps(winner_body),
+                    )
+                )
+                other.commit()
+
+            with pytest.raises(IdempotentReplay) as replay:
+                purchases_service.create_purchase(db, data, idem)
+
+        assert replay.value.body == winner_body
+        with sessions() as db:
+            assert db.get(Vehicle, vehicle["id"]).quantity == 3  # type: ignore[union-attr]
+            assert db.query(StockMovement).filter_by(reason="purchase").count() == 0
+    finally:
+        engine.dispose()
