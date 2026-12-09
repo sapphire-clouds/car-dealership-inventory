@@ -133,6 +133,24 @@ class PurchaseOut(BaseModel):
     created_at: datetime
 
 
+class RestockCreate(BaseModel):
+    vehicle_id: int
+    quantity: int
+    unit_cost_cents: int
+    supplier: str
+
+
+class RestockOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    vehicle_id: int
+    quantity: int
+    unit_cost_cents: int
+    supplier: str
+    created_at: datetime
+
+
 class StockMovementOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
