@@ -159,4 +159,19 @@ class StockMovementOut(BaseModel):
     delta: int
     reason: str
     reference_id: int | None
+    note: str | None
     created_at: datetime
+
+
+class StockAdjustment(BaseModel):
+    """Manual stock correction (FR-27). ``reason`` is mandatory and kept in the ledger."""
+
+    delta: int = Field(ge=-MAX_QUANTITY, le=MAX_QUANTITY)
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+    @field_validator("delta")
+    @classmethod
+    def delta_not_zero(cls, value: int) -> int:
+        if value == 0:
+            raise ValueError("delta must not be zero")
+        return value
