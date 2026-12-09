@@ -12,7 +12,7 @@ from app.main import create_app
 def settings(tmp_path: Path) -> Settings:
     return Settings(
         database_url=f"sqlite:///{(tmp_path / 'test.db').as_posix()}",
-        run_migrations_on_startup=False,
+        run_migrations_on_startup=True,
     )
 
 
