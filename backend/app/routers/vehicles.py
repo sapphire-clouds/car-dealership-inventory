@@ -8,7 +8,15 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import Pagination, pagination
 from app.models import Vehicle
-from app.schemas import Page, VehicleCreate, VehicleFilters, VehicleOut, VehicleUpdate
+from app.schemas import (
+    Page,
+    StockMovementOut,
+    VehicleCreate,
+    VehicleFilters,
+    VehicleOut,
+    VehicleUpdate,
+)
+from app.services import stock
 from app.services import vehicles as service
 
 router = APIRouter(prefix="/vehicles", tags=["vehicles"])
@@ -43,3 +51,14 @@ def update_vehicle(vehicle_id: int, data: VehicleUpdate, db: Session = Depends(g
 def delete_vehicle(vehicle_id: int, db: Session = Depends(get_db)) -> Response:
     service.discontinue_vehicle(db, vehicle_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/{vehicle_id}/movements", response_model=Page[StockMovementOut])
+def list_vehicle_movements(
+    vehicle_id: int,
+    paging: Pagination = Depends(pagination),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    service.get_vehicle(db, vehicle_id)
+    items, total = stock.list_movements(db, vehicle_id, paging)
+    return {"items": items, "total": total, "page": paging.page, "page_size": paging.page_size}

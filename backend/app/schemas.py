@@ -3,7 +3,14 @@
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    StringConstraints,
+    field_validator,
+)
 
 MIN_YEAR = 1980
 MAX_PRICE_CENTS = 10_000_000_000  # $100M sanity cap (NFR-4 input limits)
@@ -102,3 +109,36 @@ class VehicleFilters(BaseModel):
     q: str | None = Field(default=None, max_length=100, description="Free-text search")
     sort_by: Literal["price", "year", "created_at"] = "created_at"
     order: Literal["asc", "desc"] = "desc"
+
+
+class PurchaseCreate(BaseModel):
+    vehicle_id: int
+    customer_name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+    ]
+    customer_email: EmailStr
+    quantity: int = Field(ge=1, le=MAX_QUANTITY)
+
+
+class PurchaseOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    vehicle_id: int
+    customer_name: str
+    customer_email: str
+    quantity: int
+    unit_price_cents: int
+    total_cents: int
+    created_at: datetime
+
+
+class StockMovementOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    vehicle_id: int
+    delta: int
+    reason: str
+    reference_id: int | None
+    created_at: datetime
