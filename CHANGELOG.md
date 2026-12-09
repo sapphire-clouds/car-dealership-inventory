@@ -6,6 +6,23 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-10
+
+### Added
+- `POST /api/restocks` (atomic increment, ledger row, reactivates discontinued vehicles) and paginated
+  `GET /api/restocks` with `vehicle_id` filter (FR-15 to FR-18).
+- `POST /api/vehicles/{id}/adjust` for manual corrections with a mandatory reason (FR-27).
+- Reports: `GET /api/reports/low-stock` (FR-19), `GET /api/reports/summary` (FR-20),
+  `GET /api/reports/sales?group_by=day|make` (FR-28).
+- `Idempotency-Key` on purchases and restocks with transactional response storage (FR-25).
+- Optimistic locking: `version`, `ETag`, `If-Match`, 409 `STALE_VERSION`, 428 when missing (FR-26).
+- OpenAPI examples and documented error responses for every endpoint; `docs/openapi.json`
+  exported and checked for freshness in CI (NFR-14).
+- Acceptance test for criterion 2 and ADRs 0001 to 0007.
+
+### Changed
+- PATCH `/api/vehicles/{id}` now requires the current version.
+
 ## [0.3.0] - 2026-12-10
 
 ### Added
