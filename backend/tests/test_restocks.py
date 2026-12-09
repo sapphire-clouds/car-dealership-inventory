@@ -1,0 +1,50 @@
+"""FR-15 to FR-18: restock workflow."""
+
+from collections.abc import Callable
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+MakeVehicle = Callable[..., dict[str, Any]]
+
+
+def restock_payload(vehicle_id: int, **overrides: Any) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "vehicle_id": vehicle_id,
+        "quantity": 5,
+        "unit_cost_cents": 2_100_000,
+        "supplier": "Toyota Motor North America",
+    }
+    payload.update(overrides)
+    return payload
+
+
+def test_restock_returns_201_increments_stock_and_writes_ledger(
+    client: TestClient, make_vehicle: MakeVehicle
+) -> None:
+    vehicle = make_vehicle(quantity=1)
+
+    response = client.post("/api/restocks", json=restock_payload(vehicle["id"]))
+
+    assert response.status_code == 201
+    body = response.json()
+    assert isinstance(body["id"], int)
+    assert body["vehicle_id"] == vehicle["id"]
+    assert body["quantity"] == 5
+    assert body["unit_cost_cents"] == 2_100_000
+    assert body["supplier"] == "Toyota Motor North America"
+    assert body["created_at"].endswith(("Z", "+00:00"))
+    assert client.get(f"/api/vehicles/{vehicle['id']}").json()["quantity"] == 6
+    moves = client.get(f"/api/vehicles/{vehicle['id']}/movements").json()["items"]
+    assert (moves[-1]["delta"], moves[-1]["reason"], moves[-1]["reference_id"]) == (
+        5,
+        "restock",
+        body["id"],
+    )
+
+
+def test_restock_of_missing_vehicle_returns_404(client: TestClient) -> None:
+    response = client.post("/api/restocks", json=restock_payload(9999))
+
+    assert response.status_code == 404
+    assert response.json()["error"]["details"] == {"resource": "vehicle", "id": 9999}
