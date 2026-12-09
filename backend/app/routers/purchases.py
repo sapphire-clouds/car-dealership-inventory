@@ -2,21 +2,29 @@
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Header, Query, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import Pagination, pagination
 from app.models import Purchase
 from app.schemas import Page, PurchaseCreate, PurchaseOut
+from app.services import idempotency
 from app.services import purchases as service
 
 router = APIRouter(prefix="/purchases", tags=["purchases"])
 
 
 @router.post("", response_model=PurchaseOut, status_code=status.HTTP_201_CREATED)
-def create_purchase(data: PurchaseCreate, db: Session = Depends(get_db)) -> Purchase:
-    return service.create_purchase(db, data)
+def create_purchase(
+    data: PurchaseCreate,
+    idempotency_key: str | None = Header(
+        None, alias="Idempotency-Key", min_length=1, max_length=255
+    ),
+    db: Session = Depends(get_db),
+) -> Purchase:
+    idem = idempotency.begin(db, "purchases", idempotency_key, data)
+    return service.create_purchase(db, data, idem)
 
 
 @router.get("/{purchase_id}", response_model=PurchaseOut)
