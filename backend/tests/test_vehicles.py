@@ -268,7 +268,12 @@ def test_patch_vehicle_updates_descriptive_fields_and_price(client: TestClient) 
 
     response = client.patch(
         f"/api/vehicles/{created['id']}",
-        json={"trim": "XSE", "color": "Midnight Black", "price_cents": 3_099_900},
+        json={
+            "trim": "XSE",
+            "color": "Midnight Black",
+            "price_cents": 3_099_900,
+            "version": created["version"],
+        },
     )
 
     assert response.status_code == 200
@@ -319,7 +324,9 @@ def test_patch_into_duplicate_identity_returns_409(client: TestClient) -> None:
     client.post("/api/vehicles", json=vehicle_payload(color="Silver"))
     other = client.post("/api/vehicles", json=vehicle_payload(color="Blue")).json()
 
-    response = client.patch(f"/api/vehicles/{other['id']}", json={"color": "Silver"})
+    response = client.patch(
+        f"/api/vehicles/{other['id']}", json={"color": "Silver", "version": other["version"]}
+    )
 
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "DUPLICATE_VEHICLE"
