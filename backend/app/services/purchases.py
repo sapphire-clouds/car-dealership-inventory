@@ -7,8 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.dependencies import Pagination
 from app.errors import AppError, not_found
-from app.models import Purchase, Vehicle, VehicleStatus, utcnow
+from app.models import MovementReason, Purchase, Vehicle, VehicleStatus, utcnow
 from app.schemas import PurchaseCreate
+from app.services.stock import record_movement
 
 
 def _decrement_stock(db: Session, vehicle_id: int, quantity: int) -> int | None:
@@ -64,6 +65,8 @@ def create_purchase(db: Session, data: PurchaseCreate) -> Purchase:
         total_cents=unit_price_cents * data.quantity,
     )
     db.add(purchase)
+    db.flush()
+    record_movement(db, data.vehicle_id, -data.quantity, MovementReason.PURCHASE, purchase.id)
     db.commit()
     db.refresh(purchase)
     return purchase

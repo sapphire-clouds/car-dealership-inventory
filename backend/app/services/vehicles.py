@@ -6,8 +6,9 @@ from sqlalchemy.orm import Session
 
 from app.dependencies import Pagination
 from app.errors import AppError, not_found
-from app.models import Vehicle, VehicleStatus
+from app.models import MovementReason, Vehicle, VehicleStatus
 from app.schemas import VehicleCreate, VehicleFilters, VehicleUpdate
+from app.services.stock import record_movement
 
 SORT_COLUMNS = {
     "price": Vehicle.price_cents,
@@ -31,21 +32,24 @@ def _duplicate_error(vehicle: Vehicle) -> AppError:
     )
 
 
-def _commit_or_duplicate(db: Session, vehicle: Vehicle) -> None:
-    """Commit, translating the identity unique constraint into DUPLICATE_VEHICLE (FR-3)."""
+def _flush_or_duplicate(db: Session, vehicle: Vehicle) -> None:
+    """Flush, translating the identity unique constraint into DUPLICATE_VEHICLE (FR-3)."""
     error = _duplicate_error(vehicle)  # capture attempted values before a failed flush
     try:
-        db.commit()
+        db.flush()
     except IntegrityError as exc:
         db.rollback()
         raise error from exc
-    db.refresh(vehicle)
 
 
 def create_vehicle(db: Session, data: VehicleCreate) -> Vehicle:
     vehicle = Vehicle(**data.model_dump())
     db.add(vehicle)
-    _commit_or_duplicate(db, vehicle)
+    _flush_or_duplicate(db, vehicle)
+    if vehicle.quantity:
+        record_movement(db, vehicle.id, vehicle.quantity, MovementReason.INITIAL)
+    db.commit()
+    db.refresh(vehicle)
     return vehicle
 
 
@@ -108,7 +112,9 @@ def update_vehicle(db: Session, vehicle_id: int, data: VehicleUpdate) -> Vehicle
     vehicle = get_vehicle(db, vehicle_id)
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(vehicle, field, value)
-    _commit_or_duplicate(db, vehicle)
+    _flush_or_duplicate(db, vehicle)
+    db.commit()
+    db.refresh(vehicle)
     return vehicle
 
 
