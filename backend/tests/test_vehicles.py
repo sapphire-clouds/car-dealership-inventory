@@ -306,3 +306,21 @@ def test_patch_vehicle_rejects_stock_status_and_invalid_values(
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
     assert client.get(f"/api/vehicles/{created['id']}").json() == created
+
+
+def test_patch_missing_vehicle_returns_404(client: TestClient) -> None:
+    response = client.patch("/api/vehicles/9999", json={"price_cents": 100})
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "NOT_FOUND"
+
+
+def test_patch_into_duplicate_identity_returns_409(client: TestClient) -> None:
+    client.post("/api/vehicles", json=vehicle_payload(color="Silver"))
+    other = client.post("/api/vehicles", json=vehicle_payload(color="Blue")).json()
+
+    response = client.patch(f"/api/vehicles/{other['id']}", json={"color": "Silver"})
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "DUPLICATE_VEHICLE"
+    assert client.get(f"/api/vehicles/{other['id']}").json()["color"] == "Blue"
