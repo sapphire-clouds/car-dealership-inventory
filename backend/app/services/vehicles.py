@@ -1,6 +1,6 @@
 """Vehicle business rules (FR-1 to FR-9)."""
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -60,6 +60,16 @@ def _filtered_query(filters: VehicleFilters) -> Select[Vehicle]:
         query = query.where(Vehicle.quantity > 0)
     elif filters.in_stock is False:
         query = query.where(Vehicle.quantity == 0)
+    if filters.q and filters.q.strip():
+        term = filters.q.strip().lower()
+        query = query.where(
+            or_(
+                *(
+                    func.lower(column).contains(term, autoescape=True)
+                    for column in (Vehicle.make, Vehicle.model, Vehicle.trim, Vehicle.color)
+                )
+            )
+        )
     return query
 
 
