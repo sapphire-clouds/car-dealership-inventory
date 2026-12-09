@@ -1,18 +1,38 @@
 """Pydantic request and response schemas."""
 
-from datetime import datetime
+from datetime import UTC, datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+
+MIN_YEAR = 1980
+MAX_PRICE_CENTS = 10_000_000_000  # $100M sanity cap (NFR-4 input limits)
+MAX_QUANTITY = 100_000
+
+RequiredText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+OptionalText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=50)]
+PriceCents = Annotated[int, Field(gt=0, le=MAX_PRICE_CENTS)]
+
+
+def max_model_year() -> int:
+    return datetime.now(UTC).year + 1
 
 
 class VehicleCreate(BaseModel):
-    make: str
-    model: str
-    year: int
-    trim: str = ""
-    color: str = ""
-    price_cents: int
-    quantity: int = 0
+    make: RequiredText
+    model: RequiredText
+    year: int = Field(ge=MIN_YEAR)
+    trim: OptionalText = ""
+    color: OptionalText = ""
+    price_cents: PriceCents
+    quantity: int = Field(default=0, ge=0, le=MAX_QUANTITY)
+
+    @field_validator("year")
+    @classmethod
+    def year_not_beyond_next_model_year(cls, value: int) -> int:
+        if value > max_model_year():
+            raise ValueError(f"year must be between {MIN_YEAR} and {max_model_year()}")
+        return value
 
 
 class VehicleOut(BaseModel):
