@@ -231,6 +231,12 @@ export default function InventoryPage() {
   const filters = readFilters(params);
   const [search, setSearch] = useState(filters.q);
   const debouncedSearch = useDebouncedValue(search, 300);
+  const [urlQ, setUrlQ] = useState(filters.q);
+  if (urlQ !== filters.q) {
+    // The URL changed (back/forward, a link): show its search unless it came from typing.
+    setUrlQ(filters.q);
+    if (filters.q !== search.trim()) setSearch(filters.q);
+  }
   const setFilters = (next, options) => setParams(writeFilters(next), options);
 
   useEffect(() => {
