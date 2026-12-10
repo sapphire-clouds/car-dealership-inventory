@@ -5,24 +5,16 @@ import VehicleDetailPage from './VehicleDetailPage.jsx';
 import { errorResponse, jsonResponse, lastQuery, page, routeFetch } from '../test/http.js';
 import { VEHICLE, renderWithProviders } from '../test/render.jsx';
 
+// The API lists the ledger oldest first (ORDER BY id), so the fixture does too.
 const MOVEMENTS = [
   {
-    id: 4,
+    id: 1,
     vehicle_id: 3,
-    delta: -1,
-    reason: 'adjustment',
+    delta: 4,
+    reason: 'initial',
     reference_id: null,
-    note: 'Hail damage',
-    created_at: '2026-12-04T09:00:00Z',
-  },
-  {
-    id: 3,
-    vehicle_id: 3,
-    delta: 5,
-    reason: 'restock',
-    reference_id: 8,
     note: null,
-    created_at: '2026-12-03T09:00:00Z',
+    created_at: '2026-12-01T10:00:00Z',
   },
   {
     id: 2,
@@ -34,13 +26,22 @@ const MOVEMENTS = [
     created_at: '2026-12-02T09:00:00Z',
   },
   {
-    id: 1,
+    id: 3,
     vehicle_id: 3,
-    delta: 4,
-    reason: 'initial',
-    reference_id: null,
+    delta: 5,
+    reason: 'restock',
+    reference_id: 8,
     note: null,
-    created_at: '2026-12-01T10:00:00Z',
+    created_at: '2026-12-03T09:00:00Z',
+  },
+  {
+    id: 4,
+    vehicle_id: 3,
+    delta: -1,
+    reason: 'adjustment',
+    reference_id: null,
+    note: 'Hail damage',
+    created_at: '2026-12-04T09:00:00Z',
   },
 ];
 
@@ -74,7 +75,8 @@ test('shows the vehicle and its stock movement timeline', async () => {
   expect(screen.getByText('Silver')).toBeInTheDocument();
 
   const timeline = await screen.findByRole('list', { name: /stock movements/i });
-  const items = within(timeline).getAllByRole('listitem');
+  // Newest first in the assertions below, so reverse the rendered (chronological) order.
+  const items = within(timeline).getAllByRole('listitem').reverse();
   expect(items).toHaveLength(4);
   expect(items[0]).toHaveTextContent('−1');
   expect(items[0]).toHaveTextContent('Manual adjustment');
@@ -121,7 +123,7 @@ test('adjusts stock with a reason', async () => {
   const user = userEvent.setup();
   const fetchMock = renderDetail({
     'POST /api/vehicles/3/adjust': () =>
-      jsonResponse({ ...MOVEMENTS[0], id: 5, delta: -2, note: 'Flood' }, 201),
+      jsonResponse({ ...MOVEMENTS[3], id: 5, delta: -2, note: 'Flood' }, 201),
   });
   await screen.findByRole('heading', { level: 1 });
 
