@@ -45,3 +45,14 @@ test.each([
 ])('compactCents(%i) is %s', (cents, label) => {
   expect(compactCents(cents)).toBe(label);
 });
+
+test('foldOther never folds a single make and drops makes with no value', () => {
+  const buckets = [
+    { make: 'A', units: 3, value_cents: 300 },
+    { make: 'B', units: 2, value_cents: 200 },
+    { make: 'C', units: 1, value_cents: 100 },
+    { make: 'D', units: 0, value_cents: 0 },
+  ];
+
+  expect(foldOther(buckets, 2).map((b) => b.make)).toEqual(['A', 'B', 'C']);
+});
