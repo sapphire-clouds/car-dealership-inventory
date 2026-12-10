@@ -34,3 +34,11 @@ test('turns visible once the element nears the viewport, then stops observing', 
   expect(screen.getByText('visible')).toBeInTheDocument();
   expect(disconnect).toHaveBeenCalled();
 });
+
+test('treats the element as visible when IntersectionObserver is unavailable', () => {
+  vi.stubGlobal('IntersectionObserver', undefined);
+
+  render(<Probe />);
+
+  expect(screen.getByText('visible')).toBeInTheDocument();
+});
