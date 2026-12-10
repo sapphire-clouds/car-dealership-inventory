@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'react';
  */
 export function useInView({ rootMargin = '200px' } = {}) {
   const ref = useRef(null);
-  const [inView, setInView] = useState(false);
+  // Without IntersectionObserver (old browsers, jsdom) there is nothing to wait for.
+  const [inView, setInView] = useState(() => typeof IntersectionObserver === 'undefined');
 
   useEffect(() => {
     if (inView || !ref.current) return undefined;
