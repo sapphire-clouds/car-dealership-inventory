@@ -1,7 +1,9 @@
 """Sample data for demos and screenshots (FR-23, section 14.6)."""
 
+import shutil
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from sqlalchemy import select
@@ -9,8 +11,16 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.database import make_engine, make_session_factory
-from app.models import MovementReason, Purchase, Restock, StockMovement, Vehicle
+from app.models import (
+    MovementReason,
+    Purchase,
+    Restock,
+    StockMovement,
+    Vehicle,
+    VehicleStatus,
+)
 from app.seed import seed
+from tests.conftest import sqlite_url
 
 NOW = datetime(2026, 6, 30, 12, 0, tzinfo=UTC)
 
@@ -54,3 +64,33 @@ def test_seed_records_150_purchases_and_60_restocks_over_six_months(db: Session)
         deltas = [m.delta for m in movements if m.vehicle_id == vehicle.id]
         assert vehicle.quantity == sum(deltas) >= 0
         assert vehicle.created_at <= min(purchase_dates.values())
+
+
+def test_seed_shows_every_stock_state_and_is_repeatable(
+    db: Session, tmp_path: Path, migrated_template: Path
+) -> None:
+    seed(db, now=NOW)
+
+    vehicles = db.scalars(select(Vehicle).order_by(Vehicle.id)).all()
+    active = [v for v in vehicles if v.status == VehicleStatus.ACTIVE]
+    assert sum(v.status == VehicleStatus.DISCONTINUED for v in vehicles) >= 2
+    assert sum(v.quantity == 0 for v in active) >= 1
+    assert sum(1 <= v.quantity <= 2 for v in active) >= 3
+    adjustments = db.scalars(
+        select(StockMovement).where(StockMovement.reason == MovementReason.ADJUSTMENT)
+    ).all()
+    assert len(adjustments) >= 3
+    assert all(m.note for m in adjustments)
+
+    # A fixed random seed: a second database gets the same data.
+    other_path = tmp_path / "other.db"
+    shutil.copyfile(migrated_template, other_path)
+    engine = make_engine(sqlite_url(other_path))
+    with make_session_factory(engine)() as other:
+        seed(other, now=NOW)
+        snapshot = [(v.make, v.model, v.color, v.quantity, v.status) for v in vehicles]
+        other_vehicles = other.scalars(select(Vehicle).order_by(Vehicle.id)).all()
+        assert [
+            (v.make, v.model, v.color, v.quantity, v.status) for v in other_vehicles
+        ] == snapshot
+    engine.dispose()
