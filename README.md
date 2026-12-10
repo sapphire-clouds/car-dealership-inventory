@@ -45,6 +45,11 @@ Simple resolutions of points the SRS leaves open:
 - **Client validation mirrors the API** (`src/utils/validation.js`) but the server stays authoritative; its `details.fields` errors are shown on the same fields.
 - **Times are shown in UTC** (`2026-06-03 14:22 UTC`), matching the API and the report date semantics.
 - **Purchases/Restocks history shows the vehicle id** (the API returns `vehicle_id` only); it links to the vehicle.
+- **Inventory value by make** has its own endpoint (`GET /api/reports/inventory-by-make`) rather than being computed client-side from paginated vehicles. Like the summary it counts discontinued stock; the chart hides makes worth $0 and folds makes beyond the top 8 into "Other".
+- **Units sold chart** covers the last 30 UTC days, with days without sales plotted as 0; each chart has a table view as its accessible alternative.
+- **URL-synced filters**: inventory search, status, in-stock, sort and page live in the query string (defaults omitted); search writes the URL 300 ms after typing stops (replacing the history entry), other filter changes push a new entry. History pages keep `?page=`.
+- **Stock movements are listed oldest first** (ledger order), so page numbers stay stable as new movements are appended.
+- **Charts are lazy-loaded**, so Recharts does not delay the first paint of the summary.
 - **Node 20 support** (CI): Vitest 4.1, jsdom 29 and jest-dom 6.9 are pinned because their newer majors require Node 22.
 
 Architecture Decision Records live in [docs/adr/](docs/adr/).
