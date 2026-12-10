@@ -1,18 +1,26 @@
 """Sample data for demos and screenshots (FR-23).
 
+Usage: ``python -m app.seed [--reset]`` (uses ``CDIS_DATABASE_URL`` like the API).
+
 Everything goes through the services, so validation, the guarded stock updates and the
 ledger behave exactly as they do for API calls. A fixed random seed makes the data
 repeatable.
 """
 
+import argparse
 import random
+import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
-from app.models import MovementReason, Purchase, Restock, StockMovement, Vehicle, utcnow
+from app.config import Settings
+from app.database import make_engine, make_session_factory
+from app.migrations import upgrade_database
+from app.models import Base, MovementReason, Purchase, Restock, StockMovement, Vehicle, utcnow
 from app.schemas import PurchaseCreate, RestockCreate, StockAdjustment, VehicleCreate
 from app.services import purchases as purchase_service
 from app.services import restocks as restock_service
@@ -278,3 +286,45 @@ def seed(db: Session, *, now: datetime | None = None, random_seed: int = RANDOM_
     ]
     for when, kind in sorted(events):
         EVENTS[kind](db, rng, stock, when)
+
+
+def _clear(db: Session) -> None:
+    for table in reversed(Base.metadata.sorted_tables):
+        db.execute(delete(table))
+    db.commit()
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m app.seed", description="Load sample data into the database."
+    )
+    parser.add_argument(
+        "--reset", action="store_true", help="delete all existing data before seeding"
+    )
+    args = parser.parse_args(argv)
+
+    settings = Settings()
+    upgrade_database(settings.database_url)
+    engine = make_engine(settings.database_url)
+    try:
+        with make_session_factory(engine)() as db:
+            if db.scalar(select(func.count()).select_from(Vehicle)):
+                if not args.reset:
+                    print(
+                        "The database already has data; run with --reset to replace it.",
+                        file=sys.stderr,
+                    )
+                    return 1
+                _clear(db)
+            seed(db)
+            counts = [
+                db.scalar(select(func.count()).select_from(m)) for m in (Vehicle, Purchase, Restock)
+            ]
+    finally:
+        engine.dispose()
+    print("Seeded {} vehicles, {} purchases, {} restocks.".format(*counts))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
