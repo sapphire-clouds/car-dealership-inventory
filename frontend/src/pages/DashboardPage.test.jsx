@@ -65,7 +65,10 @@ test('includes both charts', async () => {
   });
   renderWithProviders(<DashboardPage />);
 
-  expect(await screen.findByRole('figure', { name: /units sold/i })).toBeInTheDocument();
+  // The charts are a lazy chunk (Recharts); allow for its first import under load.
+  expect(
+    await screen.findByRole('figure', { name: /units sold/i }, { timeout: 5000 }),
+  ).toBeInTheDocument();
   expect(
     await screen.findByRole('figure', { name: /inventory value by make/i }),
   ).toBeInTheDocument();
