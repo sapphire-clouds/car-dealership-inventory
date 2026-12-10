@@ -1,4 +1,4 @@
-"""FR-10 to FR-14: purchase workflow."""
+"""Purchase workflow."""
 
 from collections.abc import Callable
 from typing import Any

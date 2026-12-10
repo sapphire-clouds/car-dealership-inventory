@@ -1,4 +1,4 @@
-"""Programmatic Alembic helpers (NFR-10, FR-23)."""
+"""Programmatic Alembic helpers."""
 
 from pathlib import Path
 

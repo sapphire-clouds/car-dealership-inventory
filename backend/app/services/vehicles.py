@@ -1,4 +1,4 @@
-"""Vehicle business rules (FR-1 to FR-9)."""
+"""Vehicle business rules."""
 
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -34,7 +34,7 @@ def _duplicate_error(vehicle: Vehicle) -> AppError:
 
 
 def _flush_or_duplicate(db: Session, vehicle: Vehicle) -> None:
-    """Flush, translating the identity unique constraint into DUPLICATE_VEHICLE (FR-3)."""
+    """Flush, translating the identity unique constraint into DUPLICATE_VEHICLE."""
     error = _duplicate_error(vehicle)  # capture attempted values before a failed flush
     try:
         db.flush()
@@ -121,7 +121,7 @@ def _stale(vehicle_id: int, expected: int, current: int) -> AppError:
 def update_vehicle(
     db: Session, vehicle_id: int, data: VehicleUpdate, expected_version: int | None
 ) -> Vehicle:
-    """Apply a PATCH guarded by optimistic locking (FR-8, FR-26)."""
+    """Apply a PATCH guarded by optimistic locking."""
     vehicle = get_vehicle(db, vehicle_id)
     if expected_version is None:
         raise AppError(
@@ -145,7 +145,7 @@ def update_vehicle(
 
 
 def discontinue_vehicle(db: Session, vehicle_id: int) -> None:
-    """Soft delete (FR-9): the row is kept so purchase history stays intact."""
+    """Soft delete: the row is kept so purchase history stays intact."""
     vehicle = get_vehicle(db, vehicle_id)
     vehicle.status = VehicleStatus.DISCONTINUED.value
     db.commit()

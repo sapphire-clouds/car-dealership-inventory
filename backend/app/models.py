@@ -76,7 +76,7 @@ class Vehicle(Base):
     )
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, onupdate=utcnow)
-    # FR-26: bumped by every ORM update (PATCH, soft delete). Atomic stock statements
+    # Bumped by every ORM update (PATCH, soft delete). Atomic stock statements
     # (purchase, restock, adjust) do not bump it: they never conflict with descriptive edits.
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
 
@@ -108,7 +108,7 @@ class Restock(Base):
 
 
 class IdempotencyKey(Base):
-    """Stored response for a client-supplied Idempotency-Key (FR-25)."""
+    """Stored response for a client-supplied Idempotency-Key."""
 
     __tablename__ = "idempotency_keys"
 
@@ -121,7 +121,7 @@ class IdempotencyKey(Base):
 
 
 class StockMovement(Base):
-    """Immutable ledger row: one per change to a vehicle's quantity (FR-24)."""
+    """Immutable ledger row: one per change to a vehicle's quantity."""
 
     __tablename__ = "stock_movements"
 

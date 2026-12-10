@@ -1,4 +1,4 @@
-"""Reporting queries (FR-19, FR-20, FR-28). Read-only."""
+"""Reporting queries. Read-only."""
 
 from datetime import datetime
 from typing import Literal
@@ -10,7 +10,7 @@ from app.models import Purchase, Vehicle, VehicleStatus
 
 
 def summary(db: Session, low_stock_threshold: int) -> dict[str, int]:
-    """Headline numbers for the dashboard (FR-20).
+    """Headline numbers for the dashboard.
 
     Units and inventory value count all stock on hand, including discontinued vehicles,
     because that stock still physically exists.
@@ -46,7 +46,7 @@ def summary(db: Session, low_stock_threshold: int) -> dict[str, int]:
 
 
 def low_stock(db: Session, threshold: int) -> list[Vehicle]:
-    """Active vehicles with quantity at or below ``threshold``, least stock first (FR-19)."""
+    """Active vehicles with quantity at or below ``threshold``, least stock first."""
     return list(
         db.scalars(
             select(Vehicle)
@@ -62,7 +62,7 @@ def sales(
     start: datetime | None = None,
     end: datetime | None = None,
 ) -> list[dict[str, object]]:
-    """Units sold and revenue per bucket, ordered by key (FR-28)."""
+    """Units sold and revenue per bucket, ordered by key."""
     key = func.date(Purchase.created_at) if group_by == "day" else Vehicle.make
     query = (
         select(
@@ -85,7 +85,7 @@ def sales(
 
 
 def inventory_by_make(db: Session) -> list[dict[str, object]]:
-    """Units and value on hand per make, largest value first (FE-11).
+    """Units and value on hand per make, largest value first.
 
     Like the summary, this counts all stock on hand, including discontinued vehicles.
     """

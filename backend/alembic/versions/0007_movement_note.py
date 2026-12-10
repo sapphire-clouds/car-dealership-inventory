@@ -1,4 +1,4 @@
-"""add note to stock_movements for manual adjustments (FR-27)
+"""add note to stock_movements for manual adjustments
 
 Revision ID: 0007
 Revises: 0006

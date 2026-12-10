@@ -1,5 +1,5 @@
-// FE-2: green in stock, amber low stock, red out of stock, grey discontinued.
-// Colour pairs are Tailwind 100/800 shades, which meet WCAG AA contrast (FE-10).
+// Green in stock, amber low stock, red out of stock, grey discontinued.
+// Colour pairs are Tailwind 100/800 shades, which meet WCAG AA contrast.
 const TONES = {
   green: 'bg-green-100 text-green-800 ring-green-600/20',
   amber: 'bg-amber-100 text-amber-900 ring-amber-600/30',

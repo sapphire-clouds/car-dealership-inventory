@@ -1,4 +1,4 @@
-"""FR-15 to FR-18: restock workflow."""
+"""Restock workflow."""
 
 from collections.abc import Callable
 from typing import Any

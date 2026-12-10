@@ -1,4 +1,4 @@
-"""add version to vehicles for optimistic locking (FR-26)
+"""add version to vehicles for optimistic locking
 
 Revision ID: 0009
 Revises: 0008

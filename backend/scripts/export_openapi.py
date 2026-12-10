@@ -1,4 +1,4 @@
-"""Export the OpenAPI schema (NFR-14).
+"""Export the OpenAPI schema.
 
 Usage (from backend/): python -m scripts.export_openapi ../docs/openapi.json
 """

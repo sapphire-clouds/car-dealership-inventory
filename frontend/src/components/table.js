@@ -1,5 +1,5 @@
 // One <table> for every width: below md each row becomes a card and each cell shows its
-// column name from data-label, so there is no duplicated markup for mobile (NFR-9).
+// column name from data-label, so there is no duplicated markup for mobile.
 export const tableClass = 'w-full text-sm md:table block';
 export const theadClass =
   'hidden md:table-header-group bg-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-700';

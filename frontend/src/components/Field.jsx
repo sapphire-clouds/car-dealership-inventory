@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-/** Labelled input with an accessible error message (FE-10). */
+/** Labelled input with an accessible error message. */
 export default function Field({ label, error, hint, className = '', ...inputProps }) {
   const id = useId();
   const errorId = `${id}-error`;

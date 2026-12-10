@@ -1,4 +1,4 @@
-// The API stores money as integer cents (ADR 0002); the UI shows and accepts dollars.
+// The API stores money as integer cents; the UI shows and accepts dollars.
 const formatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
 export function formatCents(cents) {

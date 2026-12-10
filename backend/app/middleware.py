@@ -1,4 +1,4 @@
-"""Request ID and access-log middleware (NFR-8, NFR-13)."""
+"""Request ID and access-log middleware."""
 
 import logging
 import re

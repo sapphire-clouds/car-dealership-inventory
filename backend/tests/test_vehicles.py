@@ -1,4 +1,4 @@
-"""FR-1 to FR-9: vehicle management."""
+"""Vehicle management."""
 
 from datetime import UTC, datetime
 from typing import Any

@@ -1,4 +1,4 @@
-"""create stock_movements ledger (FR-24)
+"""create stock_movements ledger
 
 Revision ID: 0005
 Revises: 0004

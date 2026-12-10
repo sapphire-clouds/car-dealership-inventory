@@ -1,4 +1,4 @@
-// FE-8: every async view shows loading, empty and error states, with retry on error.
+// Every async view shows loading, empty and error states, with retry on error.
 export default function AsyncState({
   loading = false,
   error = null,

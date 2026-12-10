@@ -1,6 +1,6 @@
 import { dollarsToCents } from './money.js';
 
-// Mirrors backend/app/schemas.py so users see problems before a round trip (FE-3).
+// Mirrors backend/app/schemas.py so users see problems before a round trip.
 // The server stays authoritative; its field errors are shown the same way.
 export const MIN_YEAR = 1980;
 export const MAX_QUANTITY = 100_000;

@@ -1979,7 +1979,7 @@
           "reason"
         ],
         "title": "StockAdjustment",
-        "description": "Manual stock correction (FR-27). ``reason`` is mandatory and kept in the ledger.",
+        "description": "Manual stock correction. ``reason`` is mandatory and kept in the ledger.",
         "examples": [
           {
             "delta": -1,
@@ -2348,13 +2348,13 @@
               }
             ],
             "title": "Version",
-            "description": "Current version; alternative to If-Match (FR-26)"
+            "description": "Current version; alternative to If-Match"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "VehicleUpdate",
-        "description": "PATCH body: descriptive fields and price only (FR-8).\n\nUnknown fields (including ``quantity`` and ``status``) are rejected: stock only\nchanges through purchases, restocks and adjustments.",
+        "description": "PATCH body: descriptive fields and price only.\n\nUnknown fields (including ``quantity`` and ``status``) are rejected: stock only\nchanges through purchases, restocks and adjustments.",
         "examples": [
           {
             "color": "Blue",

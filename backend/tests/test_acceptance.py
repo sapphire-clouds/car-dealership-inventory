@@ -1,4 +1,4 @@
-"""Acceptance criterion 2: the end-to-end stock flow."""
+"""End-to-end stock flow: create, restock, purchase, then an oversell is refused."""
 
 from fastapi.testclient import TestClient
 

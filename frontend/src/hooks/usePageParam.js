@@ -5,7 +5,7 @@ export function parsePage(raw) {
   return Number.isInteger(page) && page > 0 ? page : 1;
 }
 
-/** Page number kept in `?page=` so history pages are linkable (FE-13). */
+/** Page number kept in `?page=` so history pages are linkable. */
 export function usePageParam() {
   const [params, setParams] = useSearchParams();
   const page = parsePage(params.get('page'));
