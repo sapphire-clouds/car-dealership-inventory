@@ -6,7 +6,9 @@ test('API is healthy through the web server', async ({ request }) => {
   expect(await response.json()).toEqual({ status: 'ok' });
 });
 
-test('add a vehicle, sell one and see it on the timeline', async ({ page }, testInfo) => {
+test('add a vehicle, restock it, sell one and see both on the timeline', async ({
+  page,
+}, testInfo) => {
   // Unique per run and project so repeated runs never hit the duplicate-vehicle rule.
   const model = `Smoke ${testInfo.project.name} ${Date.now()}`;
 
@@ -23,13 +25,23 @@ test('add a vehicle, sell one and see it on the timeline', async ({ page }, test
   await form.getByLabel('Model').fill(model);
   await form.getByLabel('Year').fill('2025');
   await form.getByLabel('Price ($)').fill('31,250');
-  await form.getByLabel('Initial quantity').fill('3');
+  await form.getByLabel('Initial quantity').fill('0');
   await form.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText(/Vehicle added/)).toBeVisible();
 
   await page.getByRole('searchbox', { name: 'Search vehicles' }).fill(model);
   await expect(page).toHaveURL(/q=Smoke/);
   const label = `2025 Mazda ${model}`;
+  await expect(page.getByText('Out of stock')).toBeVisible();
+  await expect(page.getByRole('button', { name: `Purchase ${label}` })).toBeDisabled();
+
+  await page.getByRole('button', { name: `Restock ${label}` }).click();
+  const delivery = page.getByRole('dialog', { name: 'Restock vehicle' });
+  await delivery.getByLabel('Quantity').fill('3');
+  await delivery.getByLabel('Unit cost ($)').fill('27,500');
+  await delivery.getByLabel('Supplier').fill('Mazda North America');
+  await delivery.getByRole('button', { name: 'Confirm restock' }).click();
+  await expect(page.getByText(/Restock recorded/)).toBeVisible();
   await expect(page.getByText('In stock (3)')).toBeVisible();
 
   await page.getByRole('button', { name: `Purchase ${label}` }).click();
@@ -45,6 +57,6 @@ test('add a vehicle, sell one and see it on the timeline', async ({ page }, test
   await expect(page.getByRole('heading', { level: 1, name: label })).toBeVisible();
   const timeline = page.getByRole('list', { name: 'Stock movements' });
   await expect(timeline.getByRole('listitem')).toHaveCount(2);
-  await expect(timeline.getByRole('listitem').first()).toContainText('Initial stock');
+  await expect(timeline.getByRole('listitem').first()).toContainText('Restock #');
   await expect(timeline.getByRole('listitem').last()).toContainText('Purchase #');
 });
