@@ -2,7 +2,22 @@
 
 A full-stack inventory system for a car dealership: FastAPI + SQLite REST API, React + Tailwind frontend, Docker Compose and GitHub Actions CI.
 
-> Work in progress. See [SRS.md](SRS.md) for the full specification.
+> Work in progress.
+
+## Quick start (Docker)
+
+```powershell
+copy .env.example .env      # optional: change ports or settings
+docker compose up --build
+```
+
+- App: http://localhost:8080
+- API docs: http://localhost:8080/docs (the API is also exposed directly on http://localhost:8000)
+- Health: http://localhost:8080/api/health
+
+Data lives in the `cdis-data` volume and survives `docker compose down` / `up`. `docker compose down --volumes` wipes it.
+
+End-to-end smoke test against the running stack: `cd frontend; npx playwright install chromium; npm run e2e`.
 
 ## Running locally (development)
 
@@ -20,7 +35,7 @@ Frontend checks: `npm run lint`, `npm run coverage` (Vitest, 80% threshold), `np
 
 ## Decisions
 
-Simple resolutions of points the SRS leaves open:
+Choices made where the requirements left room for interpretation:
 
 - **Blank trim/color are stored as `""`, not `NULL`.** SQLite treats `NULL`s as distinct in unique indexes, so `NULL` would let two identical "no trim, no color" vehicles slip past the FR-3 duplicate check.
 - **Duplicate detection is exact after trimming whitespace** (case-sensitive), enforced by a database unique constraint so it is also race-safe.
@@ -29,7 +44,7 @@ Simple resolutions of points the SRS leaves open:
 - **`min_price` / `max_price` are in cents** and inclusive, like every other money field.
 - **PATCH rejects `quantity` and `status` with 422** rather than silently ignoring them, so clients learn that stock only changes through purchases, restocks and adjustments (FR-8).
 - **Validation errors** use `details.fields`, a map of field name to message, e.g. `{"fields": {"price_cents": "Input should be greater than 0"}}`.
-- **Vehicle creation accepts an initial `quantity`** (SRS 4.1 lists it with default 0).
+- **Vehicle creation accepts an initial `quantity`** (default 0).
 - **Inputs have upper bounds** (price ≤ $100M, quantity ≤ 100,000, text ≤ 50 chars) as NFR-4 input length limits.
 - **Purchase date filters are `from` / `to`** (ISO 8601, inclusive). A date-only value means midnight UTC, so `to=2026-03-20` excludes sales later that day; pass a full timestamp or the next day.
 - **Initial stock is a ledger entry.** Creating a vehicle with `quantity > 0` writes an `initial` movement, so `quantity == sum(stock_movements.delta)` holds for every vehicle (FR-24).
@@ -39,8 +54,7 @@ Simple resolutions of points the SRS leaves open:
 - **Idempotency-Key** is scoped per endpoint; only successful responses are stored, so refused requests can be retried with the same key; reusing a key with a different body returns 409 `IDEMPOTENCY_KEY_REUSED`.
 - **Optimistic locking**: PATCH without `If-Match`/`version` returns 428 `PRECONDITION_REQUIRED`; stock operations do not bump `version`.
 - **Manual adjustments** return the created ledger row (201) and may not take stock below zero (409 `INSUFFICIENT_STOCK`).
-
-- **Frontend data layer**: no React Query; `useFetch`/`useMutation` with a small tag-based invalidation bus meet SRS 7.1 with no extra dependency. Mutations refetch every view that shows the affected stock or money.
+- **Frontend data layer**: no React Query; `useFetch`/`useMutation` with a small tag-based invalidation bus cover the data-fetching needs with no extra dependency. Mutations refetch every view that shows the affected stock or money.
 - **One idempotency key per dialog**: purchase and restock dialogs generate a key when opened and reuse it for retries, so a timed-out request retried from the same dialog cannot double-record.
 - **Client validation mirrors the API** (`src/utils/validation.js`) but the server stays authoritative; its `details.fields` errors are shown on the same fields.
 - **Times are shown in UTC** (`2026-06-03 14:22 UTC`), matching the API and the report date semantics.
@@ -50,6 +64,12 @@ Simple resolutions of points the SRS leaves open:
 - **URL-synced filters**: inventory search, status, in-stock, sort and page live in the query string (defaults omitted); search writes the URL 300 ms after typing stops (replacing the history entry), other filter changes push a new entry. History pages keep `?page=`.
 - **Stock movements are listed oldest first** (ledger order), so page numbers stay stable as new movements are appended.
 - **Charts are lazy-loaded**, so Recharts does not delay the first paint of the summary.
+- **Containers**: nginx serves the built frontend and proxies `/api`, `/docs` and `/openapi.json` to the API, so the browser stays same-origin and needs no CORS. The API runs one uvicorn worker as an unprivileged user and migrates the database on startup; `web` starts only once `api` reports healthy.
+- **E2E smoke test** creates uniquely named vehicles, so it can run repeatedly against the same database; it covers desktop and a mobile viewport.
 - **Node 20 support** (CI): Vitest 4.1, jsdom 29 and jest-dom 6.9 are pinned because their newer majors require Node 22.
 
 Architecture Decision Records live in [docs/adr/](docs/adr/).
+
+---
+
+Built with the help of an AI coding assistant; I designed the requirements and reviewed and tested the code.
