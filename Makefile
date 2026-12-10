@@ -1,5 +1,5 @@
 # Developer shortcuts for Linux/macOS (Windows: see scripts/*.ps1).
-# Run `make install` once, then `make dev`, `make test`, `make lint`, `make up`.
+# Run `make install` once, then `make seed`, `make dev`, `make test`, `make lint`, `make up`.
 
 ifeq ($(OS),Windows_NT)
   VENV_PY := .venv/Scripts/python.exe
@@ -9,7 +9,7 @@ endif
 PY := $(abspath $(VENV_PY))
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev dev-api dev-web test test-backend test-frontend e2e lint format up down logs
+.PHONY: help install dev dev-api dev-web test test-backend test-frontend e2e lint format seed seed-docker up down logs
 
 help: ## List the available targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -46,6 +46,12 @@ lint: ## Ruff, Black, mypy, ESLint and Prettier (check only)
 format: ## Apply Ruff fixes, Black and Prettier
 	cd backend && $(PY) -m ruff check --fix . && $(PY) -m black .
 	cd frontend && npm run format
+
+seed: ## Load sample data into the local dev database (RESET=1 replaces existing data)
+	cd backend && $(PY) -m app.seed $(if $(RESET),--reset)
+
+seed-docker: ## Load sample data into the running Docker stack (RESET=1 replaces existing data)
+	docker compose exec api python -m app.seed $(if $(RESET),--reset)
 
 up: ## Build and start the Docker stack (http://localhost:8080)
 	docker compose up --build --detach --wait
