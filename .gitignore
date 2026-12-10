@@ -37,3 +37,7 @@ test-results/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local tooling and private specification
+.claude/
+SRS.md
