@@ -33,6 +33,25 @@ cd frontend; npm ci; npm run dev
 
 Frontend checks: `npm run lint`, `npm run coverage` (Vitest, 80% threshold), `npm run build`.
 
+### Common tasks
+
+| Task | Windows (PowerShell) | Linux / macOS |
+| --- | --- | --- |
+| Install dependencies and run API + frontend with reload | `.\scripts\dev.ps1 -Install` | `make install dev` |
+| Unit tests with coverage (pytest, Vitest) | `.\scripts\test.ps1` | `make test` |
+| Lint and type-check (Ruff, Black, mypy, ESLint, Prettier) | `.\scripts\lint.ps1` (`-Fix` to format) | `make lint` / `make format` |
+| Start / stop the Docker stack | `docker compose up --build -d --wait` / `docker compose down` | `make up` / `make down` |
+
+If PowerShell refuses to run local scripts, use `powershell -ExecutionPolicy Bypass -File scripts\test.ps1`.
+
+Git hooks: `.venv\Scripts\pre-commit.exe install` runs Ruff, Black, ESLint, Prettier and a Conventional Commits message check on every commit.
+
+## Security and releases
+
+- **Dependabot** opens weekly update PRs for pip, npm, the Docker base images and GitHub Actions.
+- **CI `security` job** runs `pip-audit` on the backend requirements, `npm audit --audit-level=high`, and a Trivy scan of both images that fails on fixable HIGH or CRITICAL findings. CI also runs weekly, so new advisories surface without a push.
+- **Releases**: pushing a `vX.Y.Z` tag builds both images, pushes them to GHCR (`ghcr.io/sapphire-clouds/car-dealership-inventory/api` and `/web`) and creates a GitHub Release from the matching `CHANGELOG.md` section.
+
 ## Decisions
 
 Choices made where the requirements left room for interpretation:
@@ -66,7 +85,10 @@ Choices made where the requirements left room for interpretation:
 - **Charts are lazy-loaded**, so Recharts does not delay the first paint of the summary.
 - **Containers**: nginx serves the built frontend and proxies `/api`, `/docs` and `/openapi.json` to the API, so the browser stays same-origin and needs no CORS. The API runs one uvicorn worker as an unprivileged user and migrates the database on startup; `web` starts only once `api` reports healthy.
 - **E2E smoke test** creates uniquely named vehicles, so it can run repeatedly against the same database; it covers desktop and a mobile viewport.
-- **Node 20 support** (CI): Vitest 4.1, jsdom 29 and jest-dom 6.9 are pinned because their newer majors require Node 22.
+- **Node 20 support** (CI): Vitest 4.1, jsdom 29 and jest-dom 6.9 are pinned because their newer majors require Node 22. Dependabot ignores those majors and newer Python/Node base images.
+- **Image scanning** fails only on HIGH/CRITICAL findings that have a fix available; both Dockerfiles apply OS security updates on top of the base image so a fix released upstream is picked up on the next build.
+- **Trivy runs from its pinned container image** (`aquasec/trivy:0.77.0`) rather than a third-party Action, so the scanner version is explicit and nothing else runs with the workflow's token.
+- **Inventory filters** merge each change onto the last pending URL write, so a filter change and the debounced search landing in the same render cannot overwrite each other.
 
 Architecture Decision Records live in [docs/adr/](docs/adr/).
 

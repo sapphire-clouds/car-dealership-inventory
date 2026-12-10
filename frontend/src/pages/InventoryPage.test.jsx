@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import InventoryPage from './InventoryPage.jsx';
 import { errorResponse, jsonResponse, lastQuery, page, routeFetch } from '../test/http.js';
@@ -77,6 +77,24 @@ test('search, filters, sort and pagination drive the query', async () => {
 
   await user.type(screen.getByRole('searchbox', { name: /search/i }), 'x');
   await waitFor(() => expect(lastQuery(fetchMock, '/api/vehicles').page).toBe('1'));
+});
+
+test('keeps every filter change made before the page re-renders', async () => {
+  const fetchMock = setup();
+  await screen.findByRole('table', { name: /vehicles/i });
+
+  // Both handlers run against the same render, as when a slow device queues input.
+  act(() => {
+    fireEvent.change(screen.getByLabelText(/status/i), { target: { value: 'discontinued' } });
+    fireEvent.click(screen.getByLabelText(/in stock only/i));
+  });
+
+  await waitFor(() =>
+    expect(lastQuery(fetchMock, '/api/vehicles')).toMatchObject({
+      status: 'discontinued',
+      in_stock: 'true',
+    }),
+  );
 });
 
 test('shows an empty state', async () => {

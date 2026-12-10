@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AsyncState from '../components/AsyncState.jsx';
 import { Button } from '../components/Button.jsx';
@@ -77,7 +77,7 @@ const selectClass =
   'mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-indigo-600';
 
 function Filters({ filters, search, onSearch, onChange, onClear }) {
-  const set = (patch) => onChange({ ...filters, ...patch, page: 1 });
+  const set = (patch) => onChange({ ...patch, page: 1 });
   return (
     <form
       role="search"
@@ -237,12 +237,23 @@ export default function InventoryPage() {
     setUrlQ(filters.q);
     if (filters.q !== search.trim()) setSearch(filters.q);
   }
-  const setFilters = (next, options) => setParams(writeFilters(next), options);
+  // Several writes can happen before the next render (queued input, the debounced
+  // search firing next to a click). Each one builds on the previous write, not on
+  // the URL this render saw, so none of them is lost.
+  const pendingParams = useRef(null);
+  useLayoutEffect(() => {
+    pendingParams.current = null;
+  }, [params]);
+  const setFilters = (patch, options) => {
+    const next = writeFilters({ ...readFilters(pendingParams.current ?? params), ...patch });
+    pendingParams.current = next;
+    setParams(next, options);
+  };
 
   useEffect(() => {
     if (debouncedSearch.trim() === filters.q) return;
-    setParams(writeFilters({ ...filters, q: debouncedSearch, page: 1 }), { replace: true });
-    // Only a settled search should write the URL; filters are read fresh from it.
+    setFilters({ q: debouncedSearch, page: 1 }, { replace: true });
+    // Only a settled search should write the URL; the other filters come from it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch]);
 
@@ -296,7 +307,7 @@ export default function InventoryPage() {
               page={data.page}
               pageSize={data.page_size}
               total={data.total}
-              onPageChange={(page) => setFilters({ ...filters, page })}
+              onPageChange={(page) => setFilters({ page })}
             />
           </div>
         )}
