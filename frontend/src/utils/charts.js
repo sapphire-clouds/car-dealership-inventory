@@ -19,12 +19,16 @@ export function fillDays(buckets, { from, to }) {
   return points;
 }
 
-/** Keep the `keep` largest makes (input is sorted largest first) and fold the rest. */
+/**
+ * Makes with stock value, largest first (input is sorted that way): the `keep` largest,
+ * then the rest folded into one "Other" bar. A lone leftover make keeps its own bar.
+ */
 export function foldOther(buckets, keep) {
-  if (buckets.length <= keep) return buckets;
-  const rest = buckets.slice(keep);
+  const valued = buckets.filter((b) => b.value_cents > 0);
+  if (valued.length <= keep + 1) return valued;
+  const rest = valued.slice(keep);
   return [
-    ...buckets.slice(0, keep),
+    ...valued.slice(0, keep),
     {
       make: `Other (${rest.length} makes)`,
       units: rest.reduce((sum, b) => sum + b.units, 0),

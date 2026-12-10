@@ -281,7 +281,7 @@ export function InventoryByMakeChart() {
 
 export default function DashboardCharts() {
   return (
-    <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div className="mt-8 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
       <UnitsSoldChart />
       <InventoryByMakeChart />
     </div>
