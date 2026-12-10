@@ -19,7 +19,7 @@ from app.models import (
     Vehicle,
     VehicleStatus,
 )
-from app.seed import seed
+from app.seed import main, seed
 from tests.conftest import sqlite_url
 
 NOW = datetime(2026, 6, 30, 12, 0, tzinfo=UTC)
@@ -93,4 +93,23 @@ def test_seed_shows_every_stock_state_and_is_repeatable(
         assert [
             (v.make, v.model, v.color, v.quantity, v.status) for v in other_vehicles
         ] == snapshot
+    engine.dispose()
+
+
+def test_seed_command_refuses_existing_data_unless_reset(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("CDIS_DATABASE_URL", settings.database_url)
+
+    assert main([]) == 0
+    assert "40 vehicles, 150 purchases, 60 restocks" in capsys.readouterr().out
+
+    assert main([]) == 1
+    assert "--reset" in capsys.readouterr().err
+
+    assert main(["--reset"]) == 0
+    engine = make_engine(settings.database_url)
+    with make_session_factory(engine)() as db:
+        assert len(db.scalars(select(Vehicle)).all()) == 40
+        assert len(db.scalars(select(Purchase)).all()) == 150
     engine.dispose()
