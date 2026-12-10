@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-10
+
+### Added
+- Dashboard charts (Recharts, lazy-loaded): units sold over the last 30 days and inventory value
+  by make, each with a table view (FE-11).
+- `GET /api/reports/inventory-by-make`.
+- Vehicle detail page with the stock movement timeline, purchase/restock/edit actions and a manual
+  stock adjustment dialog (FE-15, FR-27); vehicle names link to it.
+- Debounced search and URL-synced filters, sort and pagination; history pages keep `?page=` (FE-13).
+- Accessibility pass: axe-core checks for every page and dialog in Vitest, per-page document titles,
+  reduced-motion spinner (FE-10). Real-browser axe (with contrast) clean at 360 px and 1440 px.
+
+### Fixed
+- The search box follows back/forward navigation.
+
 ## [0.5.0] - 2026-12-10
 
 ### Added
