@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-10
+
+### Added
+- `python -m app.seed [--reset]`, `make seed` / `make seed-docker` and `scripts/seed.ps1`: 40 vehicles
+  across 8 makes, 150 purchases, 60 restocks, manual corrections and discontinued models over six
+  months, replayed through the services with a fixed random seed (FR-23).
+- ADR 0008 on the custom data-fetching hooks.
+- `CONTRIBUTING.md`, issue templates and a pull request template.
+- README: architecture and data model diagrams, feature-to-endpoint map, testing story with
+  red-green examples, Lighthouse results, claims and evidence, limitations and roadmap.
+
+### Changed
+- The dashboard loads its charts when they near the viewport.
+- The Playwright smoke test now restocks a sold-out vehicle before selling it (NFR-12).
+- Comments and ADRs no longer refer to section numbers of the private specification.
+
 ## [0.8.0] - 2026-12-10
 
 ### Added
