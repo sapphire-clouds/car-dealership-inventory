@@ -1,4 +1,4 @@
-"""Sample data for demos and screenshots (FR-23, section 14.6)."""
+"""Sample data for demos and screenshots (FR-23)."""
 
 import shutil
 from collections.abc import Iterator

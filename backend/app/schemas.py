@@ -48,7 +48,7 @@ class ErrorBody(BaseModel):
 
 
 class ErrorResponse(BaseModel):
-    """Standard error envelope used by every error response (SRS section 6)."""
+    """Standard error envelope used by every error response."""
 
     model_config = ConfigDict(
         json_schema_extra={

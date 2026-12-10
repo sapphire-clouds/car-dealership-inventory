@@ -1,4 +1,4 @@
-"""SRS section 6: every error uses the standard error format."""
+"""Every error uses the standard error format."""
 
 from fastapi.testclient import TestClient
 

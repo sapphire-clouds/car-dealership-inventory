@@ -1446,7 +1446,7 @@
           "error"
         ],
         "title": "ErrorResponse",
-        "description": "Standard error envelope used by every error response (SRS section 6).",
+        "description": "Standard error envelope used by every error response.",
         "examples": [
           {
             "error": {

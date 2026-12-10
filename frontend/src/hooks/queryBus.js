@@ -1,4 +1,4 @@
-// A tiny invalidation bus: queries subscribe to tags, mutations invalidate them (SRS 7.1).
+// A tiny invalidation bus: queries subscribe to tags, mutations invalidate them.
 const listeners = new Map();
 
 export function subscribe(tags, listener) {

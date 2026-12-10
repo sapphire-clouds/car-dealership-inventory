@@ -1,4 +1,4 @@
-// The single place that talks HTTP (SRS 7.1). Components and hooks never call fetch directly.
+// The single place that talks HTTP. Components and hooks never call fetch directly.
 const BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
 
 export class ApiError extends Error {

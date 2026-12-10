@@ -2,11 +2,11 @@
 
 - Status: accepted
 - Date: 2026-12-10
-- Requirements: SRS 1.4, section 11
+- Requirements: product scope (counted stock); VIN tracking is a listed future enhancement
 
 ## Context
 
-Real dealerships track individual vehicles by VIN. The workflows in the SRS (restock N units, purchase N units, low-stock reports) describe counted stock.
+Real dealerships track individual vehicles by VIN. The required workflows (restock N units, purchase N units, low-stock reports) describe counted stock.
 
 ## Decision
 
