@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-10
+
+### Added
+- API Dockerfile (Python 3.12 slim, non-root, `/data` volume, healthcheck) and web Dockerfile
+  (Vite build served by unprivileged nginx with SPA fallback and `/api` proxy).
+- `docker-compose.yml` with the `cdis-data` named volume, healthchecks and health-gated `depends_on`.
+- `.env.example` for ports and API settings.
+- Playwright smoke test (health, add vehicle, purchase, timeline) on desktop and mobile viewports,
+  run in CI against the composed stack (`e2e` job, required on `main`).
+
+### Changed
+- The private specification is no longer part of the repository.
+
 ## [0.6.0] - 2026-12-10
 
 ### Added
