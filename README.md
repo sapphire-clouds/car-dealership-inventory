@@ -4,6 +4,21 @@ A full-stack inventory system for a car dealership: FastAPI + SQLite REST API, R
 
 > Work in progress.
 
+## Quick start (Docker)
+
+```powershell
+copy .env.example .env      # optional: change ports or settings
+docker compose up --build
+```
+
+- App: http://localhost:8080
+- API docs: http://localhost:8080/docs (the API is also exposed directly on http://localhost:8000)
+- Health: http://localhost:8080/api/health
+
+Data lives in the `cdis-data` volume and survives `docker compose down` / `up`. `docker compose down --volumes` wipes it.
+
+End-to-end smoke test against the running stack: `cd frontend; npx playwright install chromium; npm run e2e`.
+
 ## Running locally (development)
 
 ```powershell
@@ -49,6 +64,8 @@ Choices made where the requirements left room for interpretation:
 - **URL-synced filters**: inventory search, status, in-stock, sort and page live in the query string (defaults omitted); search writes the URL 300 ms after typing stops (replacing the history entry), other filter changes push a new entry. History pages keep `?page=`.
 - **Stock movements are listed oldest first** (ledger order), so page numbers stay stable as new movements are appended.
 - **Charts are lazy-loaded**, so Recharts does not delay the first paint of the summary.
+- **Containers**: nginx serves the built frontend and proxies `/api`, `/docs` and `/openapi.json` to the API, so the browser stays same-origin and needs no CORS. The API runs one uvicorn worker as an unprivileged user and migrates the database on startup; `web` starts only once `api` reports healthy.
+- **E2E smoke test** creates uniquely named vehicles, so it can run repeatedly against the same database; it covers desktop and a mobile viewport.
 - **Node 20 support** (CI): Vitest 4.1, jsdom 29 and jest-dom 6.9 are pinned because their newer majors require Node 22.
 
 Architecture Decision Records live in [docs/adr/](docs/adr/).
