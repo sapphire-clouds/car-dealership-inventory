@@ -6,6 +6,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-10
+
+### Added
+- Dependabot for pip, npm, Docker and GitHub Actions (weekly, minor/patch grouped) (NFR-11).
+- CI `security` job: `pip-audit`, `npm audit --audit-level=high` and a Trivy scan of both images,
+  required on `main`; CI also runs weekly (NFR-11).
+- `pre-commit` hooks: Ruff, Black, ESLint, Prettier, file hygiene and a Conventional Commits
+  message check (NFR-16).
+- `Makefile` (`install`, `dev`, `test`, `e2e`, `lint`, `format`, `up`, `down`, `logs`) and
+  `scripts/dev.ps1`, `test.ps1`, `lint.ps1` for Windows (NFR-17).
+- Release workflow: a `vX.Y.Z` tag pushes the `api` and `web` images to GHCR and creates a
+  GitHub Release from this changelog (NFR-18).
+
+### Changed
+- Both images apply OS security updates on top of their base image.
+
+### Fixed
+- Two inventory filter changes made before a re-render (for example a filter click while the
+  debounced search fires) no longer overwrite each other.
+
 ## [0.7.0] - 2026-12-10
 
 ### Added
