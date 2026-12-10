@@ -2,11 +2,11 @@
 
 - Status: accepted
 - Date: 2026-12-10
-- Requirements: SRS 2.4, NFR-2, G6
+- Requirements: NFR-2
 
 ## Context
 
-The SRS fixes SQLite as the only database and expects low concurrency, but stock updates must still be atomic and the app runs in Docker, where "database is locked" errors are a known failure mode (G6).
+The requirements fix SQLite as the only database and expects low concurrency, but stock updates must still be atomic and the app runs in Docker, where "database is locked" errors are a known failure mode.
 
 ## Decision
 

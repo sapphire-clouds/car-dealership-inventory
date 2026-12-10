@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-10
-- Requirements: SRS 2.5, FR-13, FR-20
+- Requirements: FR-13, FR-20
 
 ## Context
 
@@ -16,4 +16,4 @@ Every money field is an integer number of US cents and its name ends in `_cents`
 
 - Sums and multiplications are exact, and SQL aggregates (`SUM(price_cents * quantity)`) stay integers.
 - Clients must divide by 100 for display; the field suffix makes that hard to miss.
-- Single currency only (SRS assumption). Multi-currency would need a currency column per amount.
+- Single currency only (a stated assumption). Multi-currency would need a currency column per amount.

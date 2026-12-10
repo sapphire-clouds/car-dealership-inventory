@@ -1,4 +1,4 @@
-"""SRS section 10, acceptance criterion 2: the end-to-end stock flow."""
+"""Acceptance criterion 2: the end-to-end stock flow."""
 
 from fastapi.testclient import TestClient
 

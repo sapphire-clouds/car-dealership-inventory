@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import AsyncState from '../components/AsyncState.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import StockBadge from '../components/StockBadge.jsx';
+import { useInView } from '../hooks/useInView.js';
 import { useLowStock } from '../hooks/useLowStock.js';
 import { useSummary } from '../hooks/useSummary.js';
 import { formatCents } from '../utils/money.js';
@@ -71,6 +72,22 @@ function LowStock() {
   );
 }
 
+/** Recharts is the largest chunk: fetch it only when the charts are about to be seen. */
+function Charts() {
+  const [ref, inView] = useInView();
+  return (
+    <div ref={ref} className="min-h-80">
+      {inView ? (
+        <Suspense fallback={<AsyncState loading />}>
+          <DashboardCharts />
+        </Suspense>
+      ) : (
+        <AsyncState loading />
+      )}
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   const { data, loading, error, refetch } = useSummary();
   return (
@@ -79,9 +96,7 @@ export default function DashboardPage() {
       <AsyncState loading={loading && !data} error={error} onRetry={refetch}>
         {data && <SummaryCards summary={data} />}
       </AsyncState>
-      <Suspense fallback={<AsyncState loading />}>
-        <DashboardCharts />
-      </Suspense>
+      <Charts />
       <LowStock />
     </>
   );

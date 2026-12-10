@@ -1,0 +1,31 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start the stack with docker compose up --build
+        2. Open http://localhost:8080 and ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error response or logs
+      description: The API error body (it includes a code) or the X-Request-ID of the failing request helps a lot.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: v1.0.0

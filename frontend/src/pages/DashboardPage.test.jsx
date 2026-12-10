@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import DashboardPage from './DashboardPage.jsx';
 import { errorResponse, jsonResponse, routeFetch } from '../test/http.js';
 import { VEHICLE, renderWithProviders } from '../test/render.jsx';
@@ -71,5 +71,34 @@ test('includes both charts', async () => {
   ).toBeInTheDocument();
   expect(
     await screen.findByRole('figure', { name: /inventory value by make/i }),
+  ).toBeInTheDocument();
+});
+
+test('loads the charts only once they near the viewport', async () => {
+  let notify;
+  vi.stubGlobal(
+    'IntersectionObserver',
+    vi.fn(function IntersectionObserver(callback) {
+      notify = callback;
+      this.observe = vi.fn();
+      this.disconnect = vi.fn();
+    }),
+  );
+  const fetchMock = routeFetch({
+    'GET /api/reports/summary': () => jsonResponse(SUMMARY),
+    'GET /api/reports/low-stock': () => jsonResponse({ threshold: 2, items: [] }),
+    ...CHARTS,
+  });
+  renderWithProviders(<DashboardPage />);
+  await screen.findByRole('list', { name: /summary/i });
+
+  expect(screen.queryByRole('figure', { name: /units sold/i })).not.toBeInTheDocument();
+  expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/api/reports/sales'))).toBe(
+    false,
+  );
+
+  act(() => notify([{ isIntersecting: true }]));
+  expect(
+    await screen.findByRole('figure', { name: /units sold/i }, { timeout: 5000 }),
   ).toBeInTheDocument();
 });

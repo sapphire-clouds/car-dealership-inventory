@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Car Dealership Inventory System",
-    "version": "0.8.0"
+    "version": "1.0.0"
   },
   "paths": {
     "/api/health": {
@@ -1446,7 +1446,7 @@
           "error"
         ],
         "title": "ErrorResponse",
-        "description": "Standard error envelope used by every error response (SRS section 6).",
+        "description": "Standard error envelope used by every error response.",
         "examples": [
           {
             "error": {

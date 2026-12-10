@@ -1,4 +1,4 @@
-"""SRS G6: SQLite runs in WAL mode with a busy timeout."""
+"""SQLite runs in WAL mode with a busy timeout, so concurrent writers wait instead of failing."""
 
 from pathlib import Path
 

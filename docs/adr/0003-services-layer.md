@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-10
-- Requirements: SRS section 3, NFR-5
+- Requirements: NFR-5
 
 ## Context
 

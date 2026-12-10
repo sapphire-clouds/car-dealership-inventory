@@ -1,4 +1,4 @@
-"""Standard error format: ``{"error": {"code", "message", "details"}}`` (SRS section 6)."""
+"""Standard error format: ``{"error": {"code", "message", "details"}}``."""
 
 import logging
 from typing import Any
