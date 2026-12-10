@@ -7,7 +7,13 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.schemas import LowStockReport, SalesReport, SummaryReport, error_responses
+from app.schemas import (
+    InventoryByMakeReport,
+    LowStockReport,
+    SalesReport,
+    SummaryReport,
+    error_responses,
+)
 from app.services import reports as service
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -38,3 +44,8 @@ def sales(
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     return {"group_by": group_by, "buckets": service.sales(db, group_by, start, end)}
+
+
+@router.get("/inventory-by-make", response_model=InventoryByMakeReport, responses=error_responses())
+def inventory_by_make(db: Session = Depends(get_db)) -> dict[str, object]:
+    return {"buckets": service.inventory_by_make(db)}

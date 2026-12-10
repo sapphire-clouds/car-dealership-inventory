@@ -1,4 +1,7 @@
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
+
 export default function PageHeader({ title, description, children }) {
+  useDocumentTitle(title);
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>

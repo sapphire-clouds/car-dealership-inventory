@@ -21,6 +21,8 @@ function renderAt(route) {
         low_stock_count: 0,
       }),
     'GET /api/reports/low-stock': () => jsonResponse({ threshold: 2, items: [] }),
+    'GET /api/reports/sales': () => jsonResponse({ group_by: 'day', buckets: [] }),
+    'GET /api/reports/inventory-by-make': () => jsonResponse({ buckets: [] }),
     'GET /api/vehicles': () => jsonResponse(page([])),
     'GET /api/purchases': () => jsonResponse(page([])),
     'GET /api/restocks': () => jsonResponse(page([])),

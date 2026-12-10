@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import AsyncState from '../components/AsyncState.jsx';
 import { Button } from '../components/Button.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
@@ -17,7 +18,9 @@ import {
   thClass,
   theadClass,
 } from '../components/table.js';
+import { useDebouncedValue } from '../hooks/useDebouncedValue.js';
 import { useDiscontinueVehicle } from '../hooks/useInventoryMutations.js';
+import { parsePage } from '../hooks/usePageParam.js';
 import { useVehicles } from '../hooks/useVehicles.js';
 import { formatCents } from '../utils/money.js';
 import { vehicleLabel } from '../utils/vehicle.js';
@@ -31,7 +34,31 @@ const SORTS = [
   ['year:desc', 'Year: newest'],
   ['year:asc', 'Year: oldest'],
 ];
-const INITIAL = { q: '', status: '', inStock: false, sort: 'created_at:desc', page: 1 };
+const DEFAULT_SORT = SORTS[0][0];
+const STATUSES = ['active', 'discontinued'];
+
+/** Filters live in the URL so a filtered, paged view is a shareable link (FE-13). */
+function readFilters(params) {
+  const sort = params.get('sort');
+  const status = params.get('status');
+  return {
+    q: params.get('q') ?? '',
+    status: STATUSES.includes(status) ? status : '',
+    inStock: params.get('in_stock') === 'true',
+    sort: SORTS.some(([value]) => value === sort) ? sort : DEFAULT_SORT,
+    page: parsePage(params.get('page')),
+  };
+}
+
+function writeFilters(filters) {
+  const params = new URLSearchParams();
+  if (filters.q.trim()) params.set('q', filters.q.trim());
+  if (filters.status) params.set('status', filters.status);
+  if (filters.inStock) params.set('in_stock', 'true');
+  if (filters.sort !== DEFAULT_SORT) params.set('sort', filters.sort);
+  if (filters.page > 1) params.set('page', String(filters.page));
+  return params;
+}
 
 function toQuery(filters) {
   const [sort_by, order] = filters.sort.split(':');
@@ -49,7 +76,7 @@ function toQuery(filters) {
 const selectClass =
   'mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-indigo-600';
 
-function Filters({ filters, onChange }) {
+function Filters({ filters, search, onSearch, onChange, onClear }) {
   const set = (patch) => onChange({ ...filters, ...patch, page: 1 });
   return (
     <form
@@ -63,9 +90,9 @@ function Filters({ filters, onChange }) {
           type="search"
           aria-label="Search vehicles"
           placeholder="Make, model, trim or color"
-          value={filters.q}
+          value={search}
           maxLength={100}
-          onChange={(e) => set({ q: e.target.value })}
+          onChange={(e) => onSearch(e.target.value)}
           className={selectClass}
         />
       </label>
@@ -104,6 +131,11 @@ function Filters({ filters, onChange }) {
         />
         In stock only
       </label>
+      <div className="sm:col-span-2 lg:col-span-4">
+        <Button variant="ghost" onClick={onClear}>
+          Clear filters
+        </Button>
+      </div>
     </form>
   );
 }
@@ -137,7 +169,9 @@ function VehicleTable({ vehicles, onAction }) {
           return (
             <tr key={v.id} className={rowClass}>
               <td data-label="Vehicle" className={`${cellClass} font-medium`}>
-                {label}
+                <Link to={`/vehicles/${v.id}`} className="text-indigo-700 hover:underline">
+                  {label}
+                </Link>
               </td>
               <td data-label="Color" className={cellClass}>
                 {v.color || '—'}
@@ -193,7 +227,29 @@ function VehicleTable({ vehicles, onAction }) {
 }
 
 export default function InventoryPage() {
-  const [filters, setFilters] = useState(INITIAL);
+  const [params, setParams] = useSearchParams();
+  const filters = readFilters(params);
+  const [search, setSearch] = useState(filters.q);
+  const debouncedSearch = useDebouncedValue(search, 300);
+  const [urlQ, setUrlQ] = useState(filters.q);
+  if (urlQ !== filters.q) {
+    // The URL changed (back/forward, a link): show its search unless it came from typing.
+    setUrlQ(filters.q);
+    if (filters.q !== search.trim()) setSearch(filters.q);
+  }
+  const setFilters = (next, options) => setParams(writeFilters(next), options);
+
+  useEffect(() => {
+    if (debouncedSearch.trim() === filters.q) return;
+    setParams(writeFilters({ ...filters, q: debouncedSearch, page: 1 }), { replace: true });
+    // Only a settled search should write the URL; filters are read fresh from it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch]);
+
+  function clearFilters() {
+    setSearch('');
+    setParams({});
+  }
   const [dialog, setDialog] = useState({ kind: null, vehicle: null });
   const { data, loading, error, refetch } = useVehicles(toQuery(filters));
   const discontinue = useDiscontinueVehicle();
@@ -216,7 +272,13 @@ export default function InventoryPage() {
       <PageHeader title="Inventory" description="Every vehicle model the dealership stocks.">
         <Button onClick={() => setDialog({ kind: 'create', vehicle: null })}>Add vehicle</Button>
       </PageHeader>
-      <Filters filters={filters} onChange={setFilters} />
+      <Filters
+        filters={filters}
+        search={search}
+        onSearch={setSearch}
+        onChange={setFilters}
+        onClear={clearFilters}
+      />
       <AsyncState
         loading={loading && !data}
         error={error}
@@ -234,7 +296,7 @@ export default function InventoryPage() {
               page={data.page}
               pageSize={data.page_size}
               total={data.total}
-              onPageChange={(page) => setFilters((f) => ({ ...f, page }))}
+              onPageChange={(page) => setFilters({ ...filters, page })}
             />
           </div>
         )}

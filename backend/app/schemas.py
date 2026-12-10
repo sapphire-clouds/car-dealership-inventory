@@ -388,6 +388,29 @@ class SalesReport(BaseModel):
     buckets: list[SalesBucket]
 
 
+class MakeInventory(BaseModel):
+    make: str
+    units: int
+    value_cents: int
+
+
+class InventoryByMakeReport(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "buckets": [
+                        {"make": "Toyota", "units": 12, "value_cents": 34_798_800},
+                        {"make": "Honda", "units": 9, "value_cents": 22_491_000},
+                    ]
+                }
+            ]
+        }
+    )
+
+    buckets: list[MakeInventory]
+
+
 class StockAdjustment(BaseModel):
     """Manual stock correction (FR-27). ``reason`` is mandatory and kept in the ledger."""
 
