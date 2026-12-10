@@ -65,13 +65,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Release notes from CHANGELOG.md
+      - name: Container image notes
         run: |
-          sh scripts/changelog-notes.sh "$GITHUB_REF_NAME" > notes.md
           image="ghcr.io/${GITHUB_REPOSITORY}"
           version="${GITHUB_REF_NAME#v}"
-          cat >> notes.md <<EOF
-
+          cat > notes.md <<EOF
           ### Container images
           \`\`\`
           docker pull ${image}/api:${version}
@@ -83,8 +81,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Re-running the workflow for a tag that already has a release changes nothing.
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+            echo "Release $GITHUB_REF_NAME already exists"
           else
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
+            # Notes: the image commands, then the changes GitHub lists since the previous tag.
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" \
+              --notes-file notes.md --generate-notes
           fi

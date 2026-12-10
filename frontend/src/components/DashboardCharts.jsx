@@ -24,7 +24,7 @@ const number = new Intl.NumberFormat('en-US');
 const axisTick = { fill: CHART.axisText, fontSize: 12 };
 const INITIAL_SIZE = { width: 600, height: 240 };
 
-/** A chart with a title, a one-line headline and a table view of the same data (FE-10). */
+/** A chart with a title, a one-line headline and a table view of the same data. */
 function ChartCard({ title, headline, state, emptyMessage, isEmpty, chart, table }) {
   const titleId = useId();
   const [showTable, setShowTable] = useState(false);

@@ -1,4 +1,4 @@
-"""Stock movement ledger (FR-24) and manual adjustments (FR-27).
+"""Stock movement ledger and manual adjustments.
 
 Every change to ``vehicles.quantity`` writes one immutable row here inside the same
 transaction, so ``quantity == sum(delta)`` holds for every vehicle.
@@ -45,7 +45,7 @@ def list_movements(
 
 
 def adjust_stock(db: Session, vehicle_id: int, data: StockAdjustment) -> StockMovement:
-    """Apply a manual correction atomically; stock may never go below zero (FR-27)."""
+    """Apply a manual correction atomically; stock may never go below zero."""
     updated = db.execute(
         update(Vehicle)
         .where(Vehicle.id == vehicle_id, Vehicle.quantity + data.delta >= 0)

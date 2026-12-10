@@ -1,4 +1,4 @@
-"""FR-26: optimistic locking on vehicle edits."""
+"""Optimistic locking on vehicle edits."""
 
 from collections.abc import Callable
 from typing import Any

@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** Accessible dialog (FE-10): labelled, Escape to close, focus trapped and restored. */
+/** Accessible dialog: labelled, Escape to close, focus trapped and restored. */
 export default function Modal({ open, title, onClose, children }) {
   const titleId = useId();
   const panelRef = useRef(null);

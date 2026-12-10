@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 
-// FE-9: success and error toasts for every mutation, announced politely to screen readers.
+// Success and error toasts for every mutation, announced politely to screen readers.
 const ToastContext = createContext(null);
 const DISMISS_AFTER_MS = 5000;
 

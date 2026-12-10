@@ -1,4 +1,4 @@
-"""NFR-10 / FR-23: Alembic manages the schema."""
+"""Alembic manages the schema."""
 
 from pathlib import Path
 

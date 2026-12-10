@@ -1,4 +1,4 @@
-"""Operational endpoints (FR-21)."""
+"""Operational endpoints."""
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text

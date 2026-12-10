@@ -13,7 +13,7 @@ from pydantic import (
 )
 
 MIN_YEAR = 1980
-MAX_PRICE_CENTS = 10_000_000_000  # $100M sanity cap (NFR-4 input limits)
+MAX_PRICE_CENTS = 10_000_000_000  # $100M sanity cap on input
 MAX_QUANTITY = 100_000
 
 RequiredText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
@@ -126,7 +126,7 @@ class VehicleCreate(BaseModel):
 
 
 class VehicleUpdate(BaseModel):
-    """PATCH body: descriptive fields and price only (FR-8).
+    """PATCH body: descriptive fields and price only.
 
     Unknown fields (including ``quantity`` and ``status``) are rejected: stock only
     changes through purchases, restocks and adjustments.
@@ -144,7 +144,7 @@ class VehicleUpdate(BaseModel):
     color: OptionalText | None = None
     price_cents: PriceCents | None = None
     version: int | None = Field(
-        default=None, ge=1, description="Current version; alternative to If-Match (FR-26)"
+        default=None, ge=1, description="Current version; alternative to If-Match"
     )
 
     @field_validator("*", mode="before")
@@ -189,7 +189,7 @@ class Page[T](BaseModel):
 
 
 class VehicleFilters(BaseModel):
-    """Query parameters for GET /api/vehicles (FR-5, FR-6)."""
+    """Query parameters for GET /api/vehicles."""
 
     make: str | None = Field(default=None, max_length=50)
     model: str | None = Field(default=None, max_length=50)
@@ -412,7 +412,7 @@ class InventoryByMakeReport(BaseModel):
 
 
 class StockAdjustment(BaseModel):
-    """Manual stock correction (FR-27). ``reason`` is mandatory and kept in the ledger."""
+    """Manual stock correction. ``reason`` is mandatory and kept in the ledger."""
 
     model_config = ConfigDict(
         json_schema_extra={"examples": [{"delta": -1, "reason": "Hail damage, written off"}]}

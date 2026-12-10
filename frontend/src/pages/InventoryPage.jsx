@@ -37,7 +37,7 @@ const SORTS = [
 const DEFAULT_SORT = SORTS[0][0];
 const STATUSES = ['active', 'discontinued'];
 
-/** Filters live in the URL so a filtered, paged view is a shareable link (FE-13). */
+/** Filters live in the URL so a filtered, paged view is a shareable link. */
 function readFilters(params) {
   const sort = params.get('sort');
   const status = params.get('status');

@@ -38,7 +38,7 @@ class AppError(Exception):
 
 
 class IdempotentReplay(Exception):  # noqa: N818 - a signal, not an error
-    """Short-circuits a request with the response stored for its Idempotency-Key (FR-25)."""
+    """Short-circuits a request with the response stored for its Idempotency-Key."""
 
     def __init__(self, status_code: int, body: Any) -> None:
         super().__init__(f"replay {status_code}")

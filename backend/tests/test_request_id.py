@@ -1,4 +1,4 @@
-"""NFR-13: request IDs and structured request logging."""
+"""Request IDs and structured request logging."""
 
 import logging
 

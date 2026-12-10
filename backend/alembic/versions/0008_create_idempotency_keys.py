@@ -1,4 +1,4 @@
-"""create idempotency_keys table (FR-25)
+"""create idempotency_keys table
 
 Revision ID: 0008
 Revises: 0007

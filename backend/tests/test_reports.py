@@ -1,4 +1,4 @@
-"""FR-19, FR-20, FR-28: reports."""
+"""Reports."""
 
 from collections.abc import Callable
 from typing import Any
@@ -149,7 +149,7 @@ def test_sales_report_rejects_unknown_grouping(client: TestClient) -> None:
 def test_inventory_by_make_sums_units_and_value_largest_first(
     client: TestClient, make_vehicle: MakeVehicle
 ) -> None:
-    """FE-11: dashboard chart of inventory value by make (all stock on hand, like the summary)."""
+    """Dashboard chart of inventory value by make (all stock on hand, like the summary)."""
     make_vehicle(make="Honda", model="Civic", price_cents=2_000_000, quantity=2)
     make_vehicle(make="Honda", model="Accord", price_cents=3_000_000, quantity=1)
     make_vehicle(make="Toyota", model="Camry", price_cents=2_500_000, quantity=4)

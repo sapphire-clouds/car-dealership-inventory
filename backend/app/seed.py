@@ -1,4 +1,4 @@
-"""Sample data for demos and screenshots (FR-23).
+"""Sample data for demos and screenshots.
 
 Usage: ``python -m app.seed [--reset]`` (uses ``CDIS_DATABASE_URL`` like the API).
 

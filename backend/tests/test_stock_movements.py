@@ -1,4 +1,4 @@
-"""FR-24: stock movement ledger."""
+"""Stock movement ledger."""
 
 import random
 from collections.abc import Callable

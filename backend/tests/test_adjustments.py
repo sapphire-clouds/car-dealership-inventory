@@ -1,4 +1,4 @@
-"""FR-27: manual stock adjustments."""
+"""Manual stock adjustments."""
 
 from collections.abc import Callable
 from typing import Any

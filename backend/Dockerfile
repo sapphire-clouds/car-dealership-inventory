@@ -20,7 +20,7 @@ COPY alembic.ini pyproject.toml ./
 COPY alembic ./alembic
 COPY app ./app
 
-# Unprivileged user; the SQLite file lives on the /data volume (NFR-3).
+# Unprivileged user; the SQLite file lives on the /data volume.
 RUN useradd --system --uid 10001 --home-dir /app cdis \
     && mkdir -p /data && chown cdis /data
 USER cdis
@@ -33,5 +33,5 @@ EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=5 \
     CMD ["python", "-c", "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2).status != 200)"]
 
-# One worker: SQLite serialises writers, and the guarded UPDATEs need no more (ADR 0001).
+# One worker: SQLite serialises writers, and the guarded UPDATEs need no more.
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]

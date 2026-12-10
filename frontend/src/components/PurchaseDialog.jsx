@@ -13,7 +13,7 @@ import { newIdempotencyKey, vehicleLabel } from '../utils/vehicle.js';
 function PurchaseForm({ vehicle, onClose }) {
   const [form, setForm] = useState({ customer_name: '', customer_email: '', quantity: '1' });
   const [errors, setErrors] = useState({});
-  // One key per dialog: a retry after a timeout can never record the sale twice (FR-25).
+  // One key per dialog: a retry after a timeout can never record the sale twice.
   const [idempotencyKey] = useState(newIdempotencyKey);
   const purchase = useCreatePurchase();
   const toast = useToast();

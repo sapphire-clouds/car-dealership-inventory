@@ -1,4 +1,4 @@
-"""Structured JSON logging (NFR-8, NFR-13)."""
+"""Structured JSON logging."""
 
 import json
 import logging

@@ -1,4 +1,4 @@
-"""NFR-13: logs are JSON and include the request ID."""
+"""Logs are JSON and include the request ID."""
 
 import json
 import logging

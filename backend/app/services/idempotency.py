@@ -1,4 +1,4 @@
-"""Idempotency-Key support for POST /api/purchases and POST /api/restocks (FR-25).
+"""Idempotency-Key support for POST /api/purchases and POST /api/restocks.
 
 The stored response is written in the same transaction as the record it describes, so a
 retry either finds both or neither. Only successful responses are stored: a refused

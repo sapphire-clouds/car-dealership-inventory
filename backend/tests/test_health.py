@@ -1,4 +1,4 @@
-"""FR-21: health endpoint."""
+"""Health endpoint."""
 
 from pathlib import Path
 

@@ -1,4 +1,4 @@
-"""index vehicle filter columns (NFR-1)
+"""index vehicle filter columns
 
 Revision ID: 0003
 Revises: 0002

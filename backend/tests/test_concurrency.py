@@ -1,4 +1,4 @@
-"""NFR-2 / acceptance criterion 3: concurrent purchases of the last unit."""
+"""Concurrent purchases of the last unit."""
 
 import threading
 from collections.abc import Callable

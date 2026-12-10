@@ -1,4 +1,4 @@
-"""FR-25: Idempotency-Key on POST /api/purchases and POST /api/restocks."""
+"""Idempotency-Key on POST /api/purchases and POST /api/restocks."""
 
 import json
 from collections.abc import Callable

@@ -1,4 +1,4 @@
-"""Purchase business rules (FR-10 to FR-14)."""
+"""Purchase business rules."""
 
 from datetime import datetime
 
@@ -18,7 +18,7 @@ def _decrement_stock(db: Session, vehicle_id: int, quantity: int) -> int | None:
     """Atomically take ``quantity`` units; returns the price snapshot, or None if refused.
 
     The guard lives in the UPDATE's WHERE clause, so two concurrent purchases of the
-    last unit cannot both succeed (NFR-2).
+    last unit cannot both succeed.
     """
     return db.execute(
         update(Vehicle)
@@ -33,7 +33,7 @@ def _decrement_stock(db: Session, vehicle_id: int, quantity: int) -> int | None:
 
 
 def _refusal(db: Session, data: PurchaseCreate) -> AppError:
-    """Explain why the guarded decrement matched no row (FR-11, FR-12)."""
+    """Explain why the guarded decrement matched no row."""
     vehicle = db.get(Vehicle, data.vehicle_id)
     if vehicle is None:
         return not_found("vehicle", data.vehicle_id)
@@ -55,7 +55,7 @@ def _refusal(db: Session, data: PurchaseCreate) -> AppError:
 def create_purchase(
     db: Session, data: PurchaseCreate, idem: IdempotentRequest | None = None
 ) -> Purchase:
-    """Decrement stock and record the sale in one transaction (FR-10, FR-11, FR-13, FR-25)."""
+    """Decrement stock and record the sale in one transaction."""
     unit_price_cents = _decrement_stock(db, data.vehicle_id, data.quantity)
     if unit_price_cents is None:
         db.rollback()

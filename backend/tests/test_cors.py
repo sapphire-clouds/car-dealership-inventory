@@ -1,4 +1,4 @@
-"""NFR-4: strict CORS allow-list from config."""
+"""Strict CORS allow-list from config."""
 
 from fastapi.testclient import TestClient
 

@@ -1,4 +1,4 @@
-"""FR-22 and NFR-14: OpenAPI docs with examples for every endpoint."""
+"""OpenAPI docs with examples for every endpoint."""
 
 from typing import Any
 

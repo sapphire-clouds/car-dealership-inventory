@@ -1,4 +1,4 @@
-"""Restock business rules (FR-15 to FR-18)."""
+"""Restock business rules."""
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -15,13 +15,13 @@ from app.services.stock import record_movement
 def create_restock(
     db: Session, data: RestockCreate, idem: IdempotentRequest | None = None
 ) -> Restock:
-    """Increment stock and record the delivery in one transaction (FR-15, FR-25)."""
+    """Increment stock and record the delivery in one transaction."""
     updated = db.execute(
         update(Vehicle)
         .where(Vehicle.id == data.vehicle_id)
         .values(
             quantity=Vehicle.quantity + data.quantity,
-            status=VehicleStatus.ACTIVE.value,  # FR-17: a restock reactivates
+            status=VehicleStatus.ACTIVE.value,  # a restock reactivates a discontinued vehicle
             updated_at=utcnow(),
         )
         .returning(Vehicle.id)

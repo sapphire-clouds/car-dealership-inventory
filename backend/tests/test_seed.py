@@ -1,4 +1,4 @@
-"""Sample data for demos and screenshots (FR-23)."""
+"""Sample data for demos and screenshots."""
 
 import shutil
 from collections.abc import Iterator
@@ -54,7 +54,7 @@ def test_seed_records_150_purchases_and_60_restocks_over_six_months(db: Session)
     assert max(dates) <= NOW
     assert max(dates) - min(dates) >= timedelta(days=150)
 
-    # The ledger is dated like the events it records and still matches stock (FR-24).
+    # The ledger is dated like the events it records and still matches stock.
     movements = db.scalars(select(StockMovement)).all()
     purchase_dates = {p.id: p.created_at for p in purchases}
     for movement in movements:
