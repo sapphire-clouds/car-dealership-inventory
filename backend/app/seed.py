@@ -6,12 +6,16 @@ repeatable.
 """
 
 import random
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from app.models import utcnow
-from app.schemas import VehicleCreate
+from app.models import MovementReason, Purchase, Restock, StockMovement, Vehicle, utcnow
+from app.schemas import PurchaseCreate, RestockCreate, VehicleCreate
+from app.services import purchases as purchase_service
+from app.services import restocks as restock_service
 from app.services import vehicles as vehicle_service
 
 RANDOM_SEED = 2026
@@ -78,22 +82,153 @@ CATALOG: dict[str, list[tuple[str, str, int]]] = {
 
 COLORS = ["Black", "White", "Silver", "Gray", "Blue", "Red", "Green", "Pearl White"]
 
+SUPPLIERS = {
+    "Toyota": "Toyota Motor North America",
+    "Honda": "American Honda Motor Co.",
+    "Ford": "Ford Motor Company",
+    "Chevrolet": "General Motors",
+    "Nissan": "Nissan North America",
+    "Hyundai": "Hyundai Motor America",
+    "BMW": "BMW of North America",
+    "Tesla": "Tesla, Inc.",
+}
+AUCTION_SUPPLIER = "Manheim Auctions"
 
-def seed(db: Session, *, now: datetime | None = None, random_seed: int = RANDOM_SEED) -> None:
-    """Load the sample catalog into an empty database."""
-    now = now or utcnow()
-    rng = random.Random(random_seed)
+# fmt: off
+FIRST_NAMES = [
+    "Asha", "Ben", "Carmen", "Dev", "Elena", "Farah", "Gabriel", "Hana", "Isaac", "Jun",
+    "Kofi", "Lena", "Mateo", "Nadia", "Omar", "Priya", "Quinn", "Rosa", "Sam", "Tara",
+]
+LAST_NAMES = [
+    "Rao", "Okafor", "Silva", "Nguyen", "Kowalski", "Haddad", "Park", "Moreno", "Ito", "Brennan",
+    "Mensah", "Fischer", "Costa", "Ahmed", "Larsen", "Shah", "Dubois", "Reyes", "Chen", "Walsh",
+]
+# fmt: on
+
+HISTORY_DAYS = 180
+PURCHASE_COUNT = 150
+RESTOCK_COUNT = 60
+
+
+@dataclass
+class _Stock:
+    vehicle_id: int
+    make: str
+    price_cents: int
+    quantity: int
+    popularity: float
+
+
+def _random_time(rng: random.Random, start: datetime, end: datetime) -> datetime:
+    seconds = rng.uniform(0, (end - start).total_seconds())
+    return (start + timedelta(seconds=seconds)).replace(microsecond=0)
+
+
+def _create_catalog(db: Session, rng: random.Random, start: datetime) -> list[_Stock]:
+    stock = []
     for make, models in CATALOG.items():
         for model, trim, dollars in models:
-            vehicle_service.create_vehicle(
+            vehicle = vehicle_service.create_vehicle(
                 db,
                 VehicleCreate(
                     make=make,
                     model=model,
-                    year=rng.choice([now.year - 1, now.year, now.year + 1]),
+                    year=rng.choice([start.year - 1, start.year, start.year + 1]),
                     trim=trim,
                     color=rng.choice(COLORS),
                     price_cents=dollars * 100,
                     quantity=rng.randint(2, 8),
                 ),
             )
+            when = _random_time(rng, start, start + timedelta(days=10))
+            db.execute(
+                update(Vehicle)
+                .where(Vehicle.id == vehicle.id)
+                .values(created_at=when, updated_at=when)
+            )
+            _backdate_movement(db, vehicle.id, MovementReason.INITIAL, None, when)
+            stock.append(
+                _Stock(vehicle.id, make, vehicle.price_cents, vehicle.quantity, rng.uniform(0.5, 2))
+            )
+    db.commit()
+    return stock
+
+
+def _backdate_movement(
+    db: Session,
+    vehicle_id: int,
+    reason: MovementReason,
+    reference_id: int | None,
+    when: datetime,
+) -> None:
+    db.execute(
+        update(StockMovement)
+        .where(
+            StockMovement.vehicle_id == vehicle_id,
+            StockMovement.reason == reason.value,
+            (
+                StockMovement.reference_id.is_(None)
+                if reference_id is None
+                else StockMovement.reference_id == reference_id
+            ),
+        )
+        .values(created_at=when)
+    )
+    db.execute(update(Vehicle).where(Vehicle.id == vehicle_id).values(updated_at=when))
+
+
+def _purchase(db: Session, rng: random.Random, stock: list[_Stock], when: datetime) -> None:
+    available = [item for item in stock if item.quantity > 0]
+    item = rng.choices(available, weights=[i.popularity for i in available])[0]
+    quantity = 2 if item.quantity >= 2 and rng.random() < 0.08 else 1
+    first, last = rng.choice(FIRST_NAMES), rng.choice(LAST_NAMES)
+    purchase = purchase_service.create_purchase(
+        db,
+        PurchaseCreate(
+            vehicle_id=item.vehicle_id,
+            customer_name=f"{first} {last}",
+            customer_email=f"{first}.{last}@example.com".lower(),
+            quantity=quantity,
+        ),
+    )
+    item.quantity -= quantity
+    db.execute(update(Purchase).where(Purchase.id == purchase.id).values(created_at=when))
+    _backdate_movement(db, item.vehicle_id, MovementReason.PURCHASE, purchase.id, when)
+    db.commit()
+
+
+def _restock(db: Session, rng: random.Random, stock: list[_Stock], when: datetime) -> None:
+    # Restock what is running low, as a dealer would.
+    item = rng.choice(sorted(stock, key=lambda i: (i.quantity, i.vehicle_id))[:8])
+    quantity = rng.randint(2, 6)
+    supplier = AUCTION_SUPPLIER if rng.random() < 0.15 else SUPPLIERS[item.make]
+    restock = restock_service.create_restock(
+        db,
+        RestockCreate(
+            vehicle_id=item.vehicle_id,
+            quantity=quantity,
+            unit_cost_cents=round(item.price_cents * rng.uniform(0.84, 0.92)),
+            supplier=supplier,
+        ),
+    )
+    item.quantity += quantity
+    db.execute(update(Restock).where(Restock.id == restock.id).values(created_at=when))
+    _backdate_movement(db, item.vehicle_id, MovementReason.RESTOCK, restock.id, when)
+    db.commit()
+
+
+def seed(db: Session, *, now: datetime | None = None, random_seed: int = RANDOM_SEED) -> None:
+    """Load the sample catalog and six months of sales and deliveries into an empty database."""
+    now = (now or utcnow()).replace(microsecond=0)
+    rng = random.Random(random_seed)
+    start = now - timedelta(days=HISTORY_DAYS)
+    stock = _create_catalog(db, rng, start)
+
+    history_start = start + timedelta(days=12)
+    events = [("purchase", _random_time(rng, history_start, now)) for _ in range(PURCHASE_COUNT)]
+    events += [("restock", _random_time(rng, history_start, now)) for _ in range(RESTOCK_COUNT)]
+    for kind, when in sorted(events, key=lambda event: event[1]):
+        if kind == "purchase":
+            _purchase(db, rng, stock, when)
+        else:
+            _restock(db, rng, stock, when)
