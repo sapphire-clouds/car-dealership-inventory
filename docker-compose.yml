@@ -1,0 +1,46 @@
+name: cdis
+
+services:
+  api:
+    build: ./backend
+    image: cdis-api:local
+    environment:
+      CDIS_LOW_STOCK_THRESHOLD: ${CDIS_LOW_STOCK_THRESHOLD:-2}
+      CDIS_LOG_LEVEL: ${CDIS_LOG_LEVEL:-INFO}
+      CDIS_CORS_ORIGINS: ${CDIS_CORS_ORIGINS:-["http://localhost:8080"]}
+    volumes:
+      - cdis-data:/data
+    ports:
+      - "${API_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2).status != 200)",
+        ]
+      interval: 10s
+      timeout: 3s
+      start_period: 10s
+      retries: 5
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    image: cdis-web:local
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      start_period: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  cdis-data:
